@@ -45,13 +45,7 @@ namespace Application.Services
 
         public async Task<ReservaDTO> CreateAsync(CrearReservaDTO dto)
         {
-            var nuevaReserva = new Reserva
-            {
-                Fecha = dto.Fecha,
-                NombreCliente = dto.NombreCliente,
-                TelefonoCliente = dto.TelefonoCliente,
-                Estado = EstadoReserva.Confirmada // Estado por defecto
-            };
+            var nuevaReserva = new Reserva(dto.Fecha, dto.NombreCliente, dto.TelefonoCliente);
 
             var creada = await _reservaRepository.AddAsync(nuevaReserva);
 
@@ -68,23 +62,23 @@ namespace Application.Services
 
         public async Task<bool> UpdateAsync(int id, ReservaDTO dto)
         {
-            // Intentar parsear el string del DTO de vuelta al Enum de dominio
-            if (!Enum.TryParse<EstadoReserva>(dto.Estado, true, out var estadoEnum))
+            var existente = await _reservaRepository.GetByIdAsync(id);
+            if (existente == null) return false;
+
+            existente.fecha(dto.Fecha);
+            existente.nombreCliente(dto.NombreCliente);
+            existente.telefonoCliente(dto.TelefonoCliente);
+
+            if (dto.Estado == "Cancelada")
             {
-                estadoEnum = EstadoReserva.Confirmada;
+                existente.Cancelar(dto.MotivoCancelacion ?? string.Empty);
+            }
+            else if (dto.Estado == "Confirmada")
+            {
+                existente.Confirmar();
             }
 
-            var reserva = new Reserva
-            {
-                Id = id,
-                Fecha = dto.Fecha,
-                NombreCliente = dto.NombreCliente,
-                TelefonoCliente = dto.TelefonoCliente,
-                Estado = estadoEnum,
-                MotivoCancelacion = dto.MotivoCancelacion
-            };
-
-            return await _reservaRepository.UpdateAsync(reserva);
+            return await _reservaRepository.UpdateAsync(existente);
         }
 
         public async Task<bool> DeleteAsync(int id)

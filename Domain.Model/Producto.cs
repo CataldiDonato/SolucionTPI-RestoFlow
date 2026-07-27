@@ -9,7 +9,7 @@
 
         // Relación con Categoria
         public int CategoriaId { get; set; }
-        public Categoria Categoria { get; set; } = null!;
+        public Categoria Categoria { get; set; } = null!;       
 
         // Relaciones
         public ICollection<PrecioProducto> Precios { get; set; } = new List<PrecioProducto>();

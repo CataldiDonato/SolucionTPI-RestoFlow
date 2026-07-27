@@ -25,7 +25,7 @@ namespace Application.Services
 
         public async Task<MesaDTO?> GetByIdAsync(int id)
         {
-            var mesa = await _mesaRepository.GetByIdAsync(id);
+            var mesa = await _mesaRepository.GetByIdAsync(id);  
             if (mesa == null) return null;
 
             return new MesaDTO
@@ -37,10 +37,7 @@ namespace Application.Services
 
         public async Task<MesaDTO> CreateAsync(CrearMesaDTO dto)
         {
-            var nuevaMesa = new Mesa
-            {
-                Capacidad = dto.Capacidad
-            };
+            var nuevaMesa = new Mesa(dto.Capacidad);
 
             var creada = await _mesaRepository.AddAsync(nuevaMesa);
 
@@ -53,11 +50,9 @@ namespace Application.Services
 
         public async Task<bool> UpdateAsync(int id, MesaDTO dto)
         {
-            var mesa = new Mesa
-            {
-                Id = id,
-                Capacidad = dto.Capacidad
-            };
+            var mesa = await _mesaRepository.GetByIdAsync(id);
+            if (mesa == null) return false;
+            mesa.capacidad(dto.Capacidad);
 
             return await _mesaRepository.UpdateAsync(mesa);
         }

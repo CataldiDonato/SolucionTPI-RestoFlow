@@ -4,16 +4,15 @@ using WebAPI;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Control de Dependencias (Registros en el contenedor de .NET)
 // Usamos Singleton para los repositorios en memoria para que no se borren los datos al navegar
 builder.Services.AddSingleton<IMesaRepository, MesaRepository>();
 builder.Services.AddSingleton<IReservaRepository, ReservaRepository>();
 
-// Usamos Scoped para la lógica de los servicios
+// Scoped para la lógica
 builder.Services.AddScoped<IMesaService, MesaService>();
 builder.Services.AddScoped<IReservaService, ReservaService>();
 
-// Configuración básica de Swagger
+// Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
