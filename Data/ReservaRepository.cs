@@ -1,43 +1,71 @@
 ﻿using Domain.Model;
+using Microsoft.EntityFrameworkCore;
 
 namespace Data
 {
     public class ReservaRepository : IReservaRepository
     {
-        private static readonly List<Reserva> _reservas = new();
-        private static int _nextId = 1;
+        private readonly RestoFlowDbContext _context;
+
+        public ReservaRepository(RestoFlowDbContext context)
+        {
+            _context = context;
+        }
 
         public async Task<IEnumerable<Reserva>> GetAllAsync()
         {
-            return _reservas;
+            // Cargamos las reservas incluyendo las mesas asociadas (Eager Loading)
+            return await _context.Reservas
+                .Include(r => r.Mesas)
+                .ToListAsync();
         }
 
         public async Task<Reserva?> GetByIdAsync(int id)
         {
-            return _reservas.FirstOrDefault(r => r.Id == id);
+            return await _context.Reservas
+                .Include(r => r.Mesas)
+                .FirstOrDefaultAsync(r => r.Id == id);
         }
 
         public async Task<Reserva> AddAsync(Reserva reserva)
         {
-            reserva.Id = _nextId++;
-            _reservas.Add(reserva);
+            _context.Reservas.Add(reserva);
+            await _context.SaveChangesAsync();
             return reserva;
         }
 
         public async Task<bool> UpdateAsync(Reserva reserva)
         {
-            var existente = _reservas.FirstOrDefault(r => r.Id == reserva.Id);
+            var existente = await _context.Reservas.FirstOrDefaultAsync(r => r.Id == reserva.Id);
             if (existente == null) return false;
 
+            existente.fecha(reserva.Fecha);
+            existente.nombreCliente(reserva.NombreCliente);
+            existente.telefonoCliente(reserva.TelefonoCliente);
+            existente.estado(reserva.Estado);
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> CancelarAsync(Reserva reserva)
+        {
+            var existente = await _context.Reservas.FirstOrDefaultAsync(r => r.Id == reserva.Id);
+            if (existente == null) return false;
+
+            existente.Cancelar(reserva.MotivoCancelacion);
+
+            await _context.SaveChangesAsync();
             return true;
         }
 
         public async Task<bool> DeleteAsync(int id)
         {
-            var existente = _reservas.FirstOrDefault(r => r.Id == id);
+            var existente = await _context.Reservas.FirstOrDefaultAsync(r => r.Id == id);
             if (existente == null) return false;
 
-            _reservas.Remove(existente);
+            _context.Reservas.Remove(existente);
+            await _context.SaveChangesAsync();
             return true;
         }
     }

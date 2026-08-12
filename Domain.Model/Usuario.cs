@@ -1,4 +1,6 @@
-﻿namespace Domain.Model
+﻿using System.Xml.Serialization;
+
+namespace Domain.Model
 {
     public class Usuario
     {
@@ -7,6 +9,27 @@
         public string Email { get; set; } = string.Empty;
         public string Contrasenia { get; set; } = string.Empty;
         public RolUsuario Rol { get; set; }
+
+        public void nombre(string nombre)
+        {
+            Nombre = nombre;
+        }
+
+        public void email(string email)
+        {
+            Email = email;
+        }
+
+        public void contrasenia(string contrasenia)
+        {
+            Contrasenia = contrasenia;
+        }
+
+        public void rol(RolUsuario rol)
+        {
+            Rol = rol;
+        }
+
 
         // Relaciones
         public ICollection<Comanda> Comandas { get; set; } = new List<Comanda>();
