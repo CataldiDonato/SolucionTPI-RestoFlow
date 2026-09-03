@@ -1,71 +1,66 @@
 ﻿using Domain.Model;
-using Microsoft.EntityFrameworkCore; //Agregarlo para poder usar el ToListAsync() y FindAsync() en los métodos de la clase ComandaRepository
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 
 namespace Data
 {
-    public class ComandaRepository
+    public class ComandaRepository : IComandaRepository
     {
-        private readonly RestoFlowDbContext _context; //Esto conecta con la base de datos
+        private readonly RestoFlowDbContext _context;
 
-        public ComandaRepository(RestoFlowDbContext context) //Transformamos la base de datos en un objeto para poder manipularla
+        public ComandaRepository(RestoFlowDbContext context)
         {
             _context = context;
         }
 
         public async Task<IEnumerable<Comanda>> GetAllAsync()
         {
-            return await _context.Comandas.ToListAsync();
-
+            return await _context.Comandas
+                .Include(c => c.DetallesComandas)
+                .ToListAsync();
         }
+
         public async Task<Comanda?> GetByIdAsync(int id)
         {
-            return await _context.Comandas.FindAsync(id);
+            return await _context.Comandas
+                .Include(c => c.DetallesComandas)
+                .FirstOrDefaultAsync(c => c.Id == id);
         }
+
         public async Task<Comanda> AddAsync(Comanda comanda)
         {
-            _context.Comandas.Add(comanda); //No lo escribio en un solo codigo porque asi puedo manejar mejor el agregado y su guardado, sino me queda raro el codigo y no puedo manejarlo bien
+            _context.Comandas.Add(comanda);
             await _context.SaveChangesAsync();
             return comanda;
         }
-        public async Task<bool> UpdateAsync(Comanda comanda) // como solo cargo, solo muestro TRUE si fue todo bie y FALSE si no
+
+        public async Task<bool> UpdateAsync(Comanda comanda)
         {
             var existente = await _context.Comandas.FindAsync(comanda.Id);
             if (existente != null)
             {
-                comanda.Id = existente.Id;
-                comanda.Fecha = existente.Fecha;
-                comanda.Estado = existente.Estado;
-                comanda.MesaId = existente.MesaId;
-                comanda.MozoId = existente.MozoId;
-                comanda.MedioDePagoId = existente.MedioDePagoId;
+                existente.MesaId = comanda.MesaId;
+                existente.MozoId = comanda.MozoId;
+                existente.Fecha = comanda.Fecha;
+                existente.Estado = comanda.Estado;
+                existente.MedioDePagoId = comanda.MedioDePagoId;
+                existente.Total = comanda.Total;
 
                 await _context.SaveChangesAsync();
                 return true;
             }
-            else 
-            {
-                return false;
-            }
+            return false;
         }
-        public async Task<bool> DeleteAsync(Comanda comanda) //Lo mismo que en el de arriba
+
+        public async Task<bool> DeleteAsync(int id)
         {
-            var existente = await _context.Comandas.FindAsync(comanda.Id);
+            var existente = await _context.Comandas.FindAsync(id);
             if (existente != null)
             {
                 _context.Comandas.Remove(existente);
                 await _context.SaveChangesAsync();
                 return true;
             }
-            else
-            {
-                return false;
-            }
+            return false;
         }
-
     }
 }

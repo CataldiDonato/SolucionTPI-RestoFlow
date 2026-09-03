@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Domain.Model;
 
 namespace DTOs
 {
@@ -13,6 +9,8 @@ namespace DTOs
         public int IdMozo { get; set; }
         public DateTime Fecha { get; set; }
         public decimal Total { get; set; }
+        public EstadoComanda Estado { get; set; }      
+        public int? IdMedioDePago { get; set; }        
     }
 
     public class CrearComandaDTO
@@ -20,5 +18,11 @@ namespace DTOs
         public int IdMesa { get; set; }
         public int IdMozo { get; set; }
         public DateTime Fecha { get; set; }
+    }
+
+    public class CerrarComandaDTO
+    {
+        public int IdComanda { get; set; }
+        public int IdMedioDePago { get; set; }
     }
 }
