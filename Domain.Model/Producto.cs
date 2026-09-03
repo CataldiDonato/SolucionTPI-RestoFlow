@@ -16,7 +16,7 @@
 
         public List<PrecioProducto> Precios { get; set; } = new List<PrecioProducto>();
         public ICollection<DetalleComanda> DetallesComandas { get; set; } = new List<DetalleComanda>();
-
+        public float PrecioInicial { get; set; }
 
         public void descripcion(string desc)
         {
