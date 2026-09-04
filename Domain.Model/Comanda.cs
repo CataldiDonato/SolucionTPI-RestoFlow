@@ -6,6 +6,9 @@
         public DateTime Fecha { get; set; }
         public EstadoComanda Estado { get; set; } = EstadoComanda.Abierta;
 
+        // Total guardado para consultas y reportes rápidos en la BD
+        public decimal Total { get; set; }
+
         // Relación con Mesa
         public int MesaId { get; set; }
         public Mesa Mesa { get; set; } = null!;
@@ -14,7 +17,7 @@
         public int MozoId { get; set; }
         public Usuario Mozo { get; set; } = null!;
 
-        // Relación con Medio de Pago (Opcional)
+        // Relación con Medio de Pago
         public int? MedioDePagoId { get; set; }
         public MedioDePago? MedioDePago { get; set; }
 
