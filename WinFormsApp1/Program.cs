@@ -51,6 +51,10 @@ namespace RestoFlow.WinForms
             services.AddTransient<UsuarioForm>();
             services.AddTransient<MesaForm>();
             services.AddTransient<ReservaForm>();
+
+            // para el home form y el dashboard
+            services.AddScoped<IDashboardService, DashboardService>();
+            services.AddTransient<HomeForm>();
         }
     }
 }
