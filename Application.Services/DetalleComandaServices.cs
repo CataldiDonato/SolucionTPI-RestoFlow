@@ -7,12 +7,12 @@ namespace Application.Services
     public class DetalleComandaServices : IDetalleComandaServices
     {
         private readonly IDetalleComandaRepository _detalleComandaRepository;
-        //private readonly IProductoServices _productoServices;
+        private readonly IProductoService _productoServices;
 
-        public DetalleComandaServices(IDetalleComandaRepository detalleRepository/*,IProductoServices productoServices*/)
+        public DetalleComandaServices(IDetalleComandaRepository detalleRepository,IProductoService productoServices)
         {
             _detalleComandaRepository = detalleRepository;
-            //_productoServices = productoServices;
+            _productoServices = productoServices;
         }
 
         public async Task<bool> CreateAsync(CrearDetallesComandaDTO dto)
@@ -22,7 +22,7 @@ namespace Application.Services
             var existe = await _detalleComandaRepository.GetByIdAsync(dto.IdComanda, dto.IdProducto);
 
             // Busca el precio actual del producto en la BD
-            //decimal precioUnitario = await _detalleComandaRepository.ObtenerPrecioProductoAsync(dto.IdProducto);
+            //float precioUnitario = await _productoServices.(funcion para conseguir el precio)
 
             if (existe == null)
             {
@@ -32,7 +32,7 @@ namespace Application.Services
                     ComandaId = dto.IdComanda,
                     ProductoId = dto.IdProducto,
                     Cantidad = dto.Cantidad,
-                    //SubTotal = dto.Cantidad * precioUnitario, // ✅ SubTotal congelado
+                    //SubTotal = dto.Cantidad * precioUnitario, 
                     Estado = EstadoDetalleComanda.Pendiente
                 };
 
