@@ -96,5 +96,30 @@ namespace RestoFlow.WinForms
             }
         }
 
+        private async void txtBuscar_TextChanged(object sender, EventArgs e)
+        {
+            string filtro = txtBuscar.Text.Trim().ToLower();
+
+            try
+            {
+                var usuarios = await _usuarioService.GetAllAsync();
+
+                if (string.IsNullOrEmpty(filtro))
+                {
+                    dgvUsuarios.DataSource = usuarios.ToList();
+                }
+                else
+                {
+                    // Filtra en tiempo real por Nombre o por Email
+                    dgvUsuarios.DataSource = usuarios
+                        .Where(u => u.Nombre.ToLower().Contains(filtro) || u.Email.ToLower().Contains(filtro))
+                        .ToList();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al filtrar: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
     }
 }

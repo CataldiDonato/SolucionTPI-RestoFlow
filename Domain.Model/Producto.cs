@@ -38,8 +38,8 @@
 
         public void precio(PrecioProducto nuevoPrecio)
         {
-            //busco el índice del precio existente
-          //  int indice = Precios.FindIndex(p => p.FechaDesde == nuevoPrecio.FechaDesde && p.ProductoId = nuevoPrecio.ProductoId);
+            // Busco el índice del precio existente comparando FechaDesde y ProductoId con ==
+            int indice = Precios.FindIndex(p => p.FechaDesde == nuevoPrecio.FechaDesde && p.ProductoId == nuevoPrecio.ProductoId);
 
             if (indice != -1)
             {
@@ -48,7 +48,7 @@
             }
             else
             {
-                // Si no existía (ej. precio inicial o nuevo registro histórico), se agrega al final de la lista
+                // Si no existía, se agrega al final de la lista
                 Precios.Add(nuevoPrecio);
             }
         }

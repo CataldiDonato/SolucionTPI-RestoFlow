@@ -1,20 +1,19 @@
 using Application.Services;
 using DTOs;
+using Microsoft.Data.SqlClient;
 using RestoFlow.WinForms;
 
-// ?? CAMBIAMOS ESTA LÍNEA PARA QUE COINCIDA CON TU PROYECTO ACTUAL
 namespace WinFormsApp1
 {
-    public partial class LoginForm : Form // Asegurate de que mantenga el "partial" y el ": Form" [2]
+    public partial class LoginForm : Form
     {
         private readonly IUsuarioService _usuarioService;
-        private readonly MainForm _mainForm;
 
-        public LoginForm(IUsuarioService usuarioService, MainForm mainForm)
+        // Ya NO inyectamos MainForm acá; cada formulario cumple una sola responsabilidad [1]
+        public LoginForm(IUsuarioService usuarioService)
         {
             InitializeComponent();
             _usuarioService = usuarioService;
-            _mainForm = mainForm;
         }
 
         private async void btnLogin_Click_1(object sender, EventArgs e)
@@ -41,8 +40,14 @@ namespace WinFormsApp1
 
                 if (usuarioLogueado != null)
                 {
-                    this.Hide();
-                    _mainForm.ShowDialog();
+                    // 1. Guardamos la sesión activa global para saber quién opera el sistema [1]
+                    SesionActual.UsuarioId = usuarioLogueado.Id;
+                    SesionActual.Nombre = usuarioLogueado.Nombre;
+                    SesionActual.Email = usuarioLogueado.Email;
+                    SesionActual.Rol = usuarioLogueado.Rol; // Ej: "Administrador", "Mozo", "Cocinero"
+
+                    // 2. Marcamos éxito y cerramos la ventanita modal de login
+                    this.DialogResult = DialogResult.OK;
                     this.Close();
                 }
                 else
@@ -62,7 +67,6 @@ namespace WinFormsApp1
 
         private void label3_Click(object sender, EventArgs e)
         {
-
         }
     }
 }

@@ -29,6 +29,9 @@
         private void InitializeComponent()
         {
             menuUsuarios = new Button();
+            menuMesas = new Button();
+            menuReservas = new Button();
+            btnCerrarSesion = new Button();
             SuspendLayout();
             // 
             // menuUsuarios
@@ -41,11 +44,46 @@
             menuUsuarios.UseVisualStyleBackColor = true;
             menuUsuarios.Click += menuUsuarios_Click;
             // 
+            // menuMesas
+            // 
+            menuMesas.Location = new Point(197, 44);
+            menuMesas.Name = "menuMesas";
+            menuMesas.Size = new Size(94, 29);
+            menuMesas.TabIndex = 1;
+            menuMesas.Text = "Mesas";
+            menuMesas.UseMnemonic = false;
+            menuMesas.UseVisualStyleBackColor = true;
+            menuMesas.Click += menuMesas_Click_1;
+            // 
+            // menuReservas
+            // 
+            menuReservas.Location = new Point(345, 44);
+            menuReservas.Name = "menuReservas";
+            menuReservas.Size = new Size(94, 29);
+            menuReservas.TabIndex = 2;
+            menuReservas.Text = "Reservas";
+            menuReservas.UseVisualStyleBackColor = true;
+            menuReservas.Click += menuReservas_Click_1;
+            // 
+            // btnCerrarSesion
+            // 
+            btnCerrarSesion.Location = new Point(64, 385);
+            btnCerrarSesion.Name = "btnCerrarSesion";
+            btnCerrarSesion.Size = new Size(132, 29);
+            btnCerrarSesion.TabIndex = 3;
+            btnCerrarSesion.Text = "Cerrar Sesión";
+            btnCerrarSesion.UseVisualStyleBackColor = true;
+            btnCerrarSesion.Click += btnCerrarSesion_Click;
+            
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(btnCerrarSesion);
+            Controls.Add(menuReservas);
+            Controls.Add(menuMesas);
             Controls.Add(menuUsuarios);
             Name = "MainForm";
             Text = "Home";
@@ -56,5 +94,8 @@
         #endregion
 
         private Button menuUsuarios;
+        private Button menuMesas;
+        private Button menuReservas;
+        private Button btnCerrarSesion;
     }
 }

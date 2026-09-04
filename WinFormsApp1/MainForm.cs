@@ -6,27 +6,66 @@ namespace RestoFlow.WinForms
     {
         private readonly IServiceProvider _serviceProvider;
 
-        // Inyectamos el ServiceProvider para poder abrir cualquier formulario desde el menú [1]
         public MainForm(IServiceProvider serviceProvider)
         {
             InitializeComponent();
             _serviceProvider = serviceProvider;
         }
 
-        // Este evento se genera haciendo doble clic sobre el botón "Usuarios" en el menú de navegación
-        private void menuUsuarios_Click(object sender, EventArgs e)
-        {
-            // Resolvemos tu pantalla de usuarios con todas sus dependencias ya inyectadas [1]
-            var usuarioForm = _serviceProvider.GetRequiredService<UsuarioForm>();
-
-            // La mostramos de forma flotante o dentro de la pantalla principal
-            usuarioForm.Show();
-        }
-
         private void MainForm_Load(object sender, EventArgs e)
         {
+            // 1. Mostramos quién inició sesión
+            this.Text = $"RestoFlow - Menú Principal";
 
+
+            // 2. REQUISITO CÁTEDRA: Autorización por Roles
+            // Si NO es Administrador, ocultamos el acceso a la gestión de usuarios
+            if (SesionActual.Rol != "Administrador")
+            {
+                if (menuUsuarios != null)
+                {
+                    menuUsuarios.Visible = false; // El Mozo o Cocinero no ve este botón
+                }
+            }
         }
 
+        // Evento botón Usuarios
+        private void menuUsuarios_Click(object sender, EventArgs e)
+        {
+            var usuarioForm = _serviceProvider.GetRequiredService<UsuarioForm>();
+            usuarioForm.ShowDialog();
+        }
+
+        // Evento botón Mesas
+        private void menuMesas_Click_1(object sender, EventArgs e)
+        {
+            var mesaForm = _serviceProvider.GetRequiredService<MesaForm>();
+            mesaForm.ShowDialog();
+        }
+
+        // Evento botón Reservas
+        private void menuReservas_Click_1(object sender, EventArgs e)
+        {
+            var reservaForm = _serviceProvider.GetRequiredService<ReservaForm>();
+            reservaForm.ShowDialog();
+        }
+
+        // REQUISITO CÁTEDRA: Funcionalidad de Logout
+        private void btnCerrarSesion_Click(object sender, EventArgs e)
+        {
+            var confirmacion = MessageBox.Show(
+                "¿Está seguro de que desea cerrar sesión?",
+                "Cerrar Sesión",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirmacion == DialogResult.Yes)
+            {
+                SesionActual.CerrarSesion();
+                this.Close(); // Al cerrarse, Program.cs relanza el LoginForm automáticamente
+            }
+        }
+
+   
     }
 }

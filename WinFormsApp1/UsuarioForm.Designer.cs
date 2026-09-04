@@ -33,6 +33,8 @@
             btnNuevo = new Button();
             btnEditar = new Button();
             btnEliminar = new Button();
+            label1 = new Label();
+            txtBuscar = new TextBox();
             ((System.ComponentModel.ISupportInitialize)dgvUsuarios).BeginInit();
             SuspendLayout();
             // 
@@ -78,11 +80,30 @@
             btnEliminar.UseVisualStyleBackColor = true;
             btnEliminar.Click += btnEliminar_Click;
             // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Location = new Point(12, 16);
+            label1.Name = "label1";
+            label1.Size = new Size(55, 20);
+            label1.TabIndex = 4;
+            label1.Text = "Buscar:";
+            // 
+            // txtBuscar
+            // 
+            txtBuscar.Location = new Point(73, 14);
+            txtBuscar.Name = "txtBuscar";
+            txtBuscar.Size = new Size(125, 27);
+            txtBuscar.TabIndex = 5;
+            txtBuscar.TextChanged += txtBuscar_TextChanged;
+            // 
             // UsuarioForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(txtBuscar);
+            Controls.Add(label1);
             Controls.Add(btnEliminar);
             Controls.Add(btnEditar);
             Controls.Add(btnNuevo);
@@ -92,6 +113,7 @@
             Load += UsuarioForm_Load;
             ((System.ComponentModel.ISupportInitialize)dgvUsuarios).EndInit();
             ResumeLayout(false);
+            PerformLayout();
         }
 
         #endregion
@@ -100,5 +122,7 @@
         private Button btnNuevo;
         private Button btnEditar;
         private Button btnEliminar;
+        private Label label1;
+        private TextBox txtBuscar;
     }
 }
