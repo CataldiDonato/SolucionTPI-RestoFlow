@@ -1,12 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Forms;
 
 namespace RestoFlow.WinForms
 {
-    internal class MesaForm
+    public partial class MesaForm : Form
     {
+        public MesaForm()
+        {
+            InitializeComponent();
+        }
     }
 }

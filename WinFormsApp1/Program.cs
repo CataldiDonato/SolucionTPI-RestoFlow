@@ -51,6 +51,7 @@ namespace RestoFlow.WinForms
             services.AddTransient<UsuarioForm>();
             services.AddTransient<MesaForm>();
             services.AddTransient<ReservaForm>();
+            services.AddTransient<UsuarioEditForm>();
         }
     }
 }

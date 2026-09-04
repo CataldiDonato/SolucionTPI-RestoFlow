@@ -19,9 +19,9 @@ namespace Application.Services
             return usuarios.Select(u => new UsuarioDTO
             {
                 Id = u.Id,
-                nombre = u.Nombre,
-                email = u.Email,
-                rol = u.Rol
+                Nombre = u.Nombre,
+                Email = u.Email,
+                Rol = u.Rol.ToString()
             });
         }
 
@@ -33,21 +33,25 @@ namespace Application.Services
             return new UsuarioDTO
             {
                 Id = u.Id,
-                nombre = u.Nombre,
-                email = u.Email,
-                rol = u.Rol
+                Nombre = u.Nombre,
+                Email = u.Email,
+                Rol = u.Rol.ToString()
             };
         }
 
         public async Task<UsuarioDTO> CreateAsync(CrearUsuarioDTO dto)
         {
-        
+            if (!Enum.TryParse<RolUsuario>(dto.Rol, true, out var rolEnum))
+            {
+                rolEnum = RolUsuario.Mozo;
+            }
+
             var nuevoUsuario = new Usuario
             {
                 Nombre = dto.Nombre,
                 Email = dto.Email,
                 Contrasenia = PasswordHasher.Hash(dto.Contrasenia),
-                Rol = dto.Rol
+                Rol = rolEnum
             };
 
             var creado = await _usuarioRepository.AddAsync(nuevoUsuario);
@@ -55,21 +59,25 @@ namespace Application.Services
             return new UsuarioDTO
             {
                 Id = creado.Id,
-                nombre = creado.Nombre,
-                email = creado.Email,
-                rol = creado.Rol
+                Nombre = creado.Nombre,
+                Email = creado.Email,
+                Rol = creado.Rol.ToString()
             };
         }
 
         public async Task<bool> UpdateAsync(int id, UsuarioDTO dto)
         {
-        
+            if (!Enum.TryParse<RolUsuario>(dto.Rol, true, out var rolEnum))
+            {
+                rolEnum = RolUsuario.Mozo;
+            }
+
             var existente = await _usuarioRepository.GetByIdAsync(id);
             if (existente == null) return false;
 
-            existente.Nombre = dto.nombre;
-            existente.Email = dto.email;
-            existente.Rol = dto.rol;
+            existente.Nombre = dto.Nombre;
+            existente.Email = dto.Email;
+            existente.Rol = rolEnum;
 
             return await _usuarioRepository.UpdateAsync(existente);
         }
@@ -81,25 +89,21 @@ namespace Application.Services
 
         public async Task<UsuarioDTO?> LoginAsync(LoginRequestDTO dto)
         {
-            // 1. Buscamos al usuario por su email
             var usuario = await _usuarioRepository.GetByEmailAsync(dto.Email);
-            if (usuario == null) return null; // No existe el email
+            if (usuario == null) return null;
 
             var contraseniaHasheada = PasswordHasher.Hash(dto.Contrasenia);
-
-            // Comparamos los dos hashes resultantes [1.1.10]
             if (usuario.Contrasenia != contraseniaHasheada)
             {
-                return null; // Contraseña incorrecta
+                return null;
             }
 
-            // 3. Login exitoso: Devolvemos el DTO (¡sin contraseña!) para usar en la sesión de WinForms
             return new UsuarioDTO
             {
                 Id = usuario.Id,
-                nombre = usuario.Nombre,
-                email = usuario.Email,
-                rol = usuario.Rol
+                Nombre = usuario.Nombre,
+                Email = usuario.Email,
+                Rol = usuario.Rol.ToString()
             };
         }
     }
