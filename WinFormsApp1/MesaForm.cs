@@ -1,21 +1,62 @@
 ﻿using Application.Services;
 using DTOs;
+using System;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 
 namespace RestoFlow.WinForms
 {
     public partial class MesaForm : Form
     {
         private readonly IMesaService _mesaService;
+        private readonly IServiceProvider _serviceProvider;
+        private DataGridView dgvMesas;
+        private Button btnNueva;
+        private Button btnEditar;
+        private Button btnEliminar;
 
-        public MesaForm(IMesaService mesaService)
+        public MesaForm(IMesaService mesaService, IServiceProvider serviceProvider)
         {
-            InitializeComponent();
+            InitializeComponentCustom();
             _mesaService = mesaService;
+            _serviceProvider = serviceProvider;
+
+            this.Load += async (s, e) => await CargarMesasAsync();
         }
 
-        private async void MesaForm_Load(object sender, EventArgs e)
+        private void InitializeComponentCustom()
         {
-            await CargarMesasAsync();
+            this.Text = "Administración de Mesas";
+            this.Size = new System.Drawing.Size(600, 400);
+            this.StartPosition = FormStartPosition.CenterScreen;
+
+            // Grilla de Mesas
+            dgvMesas = new DataGridView
+            {
+                Location = new System.Drawing.Point(20, 20),
+                Size = new System.Drawing.Size(400, 320),
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+            };
+            this.Controls.Add(dgvMesas);
+
+            // Botones laterales
+            btnNueva = new Button { Text = "Nueva Mesa", Location = new System.Drawing.Point(440, 20), Width = 120, Height = 40 };
+            btnEditar = new Button { Text = "Editar Capacidad", Location = new System.Drawing.Point(440, 75), Width = 120, Height = 40 };
+            btnEliminar = new Button { Text = "Eliminar Mesa", Location = new System.Drawing.Point(440, 130), Width = 120, Height = 40 };
+
+            this.Controls.AddRange(new Control[] { btnNueva, btnEditar, btnEliminar });
+
+            // Suscribir eventos asíncronos
+            btnNueva.Click += async (s, e) => await AbrirMesaModalAsync(null);
+            btnEditar.Click += async (s, e) => {
+                var mesaId = ObtenerSeleccionadoId();
+                if (mesaId.HasValue) await AbrirMesaModalAsync(mesaId.Value);
+            };
+            btnEliminar.Click += async (s, e) => await EliminarMesaAsync();
         }
 
         private async Task CargarMesasAsync()
@@ -23,7 +64,8 @@ namespace RestoFlow.WinForms
             try
             {
                 var mesas = await _mesaService.GetAllAsync();
-                dgvMesas.DataSource = mesas.ToList();
+                dgvMesas.DataSource = null;
+                dgvMesas.DataSource = mesas;
             }
             catch (Exception ex)
             {
@@ -31,74 +73,43 @@ namespace RestoFlow.WinForms
             }
         }
 
-        private async void btnAgregar_Click_1(object sender, EventArgs e)
+        private int? ObtenerSeleccionadoId()
         {
-            int capacidad = (int)numCapacidad.Value;
+            if (dgvMesas.SelectedRows.Count == 0) return null;
+            var fila = dgvMesas.SelectedRows[0];
+            return (int)fila.Cells["Id"].Value;
+        }
 
-            if (capacidad <= 0)
+        private async Task AbrirMesaModalAsync(int? id)
+        {
+            // Usamos el service provider para resolver el formulario con inyección de dependencias
+            var form = (MesaEditForm)_serviceProvider.GetService(typeof(MesaEditForm));
+            form.MesaId = id;
+
+            if (form.ShowDialog() == DialogResult.OK)
             {
-                MessageBox.Show("La capacidad debe ser mayor a 0.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            try
-            {
-                var nuevaMesa = new CrearMesaDTO
-                {
-                    Capacidad = capacidad
-                };
-
-                await _mesaService.CreateAsync(nuevaMesa);
-                MessageBox.Show("Mesa creada exitosamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                // Refrescamos la grilla
                 await CargarMesasAsync();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al crear la mesa: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private async void btnEliminar_Click(object sender, EventArgs e)
+        private async Task EliminarMesaAsync()
         {
-            if (dgvMesas.CurrentRow == null)
-            {
-                MessageBox.Show("Por favor, seleccione una mesa de la grilla para eliminar.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+            var id = ObtenerSeleccionadoId();
+            if (!id.HasValue) return;
 
-            var mesaSeleccionada = (MesaDTO)dgvMesas.CurrentRow.DataBoundItem;
-
-            var confirmacion = MessageBox.Show(
-                $"¿Está seguro de que desea eliminar la Mesa #{mesaSeleccionada.Id} (Capacidad para {mesaSeleccionada.Capacidad} personas)?",
-                "Confirmación de Eliminación",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
-
-            if (confirmacion == DialogResult.Yes)
+            var result = MessageBox.Show($"¿Está seguro de eliminar la Mesa N° {id}?", "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (result == DialogResult.Yes)
             {
                 try
                 {
-                    var eliminado = await _mesaService.DeleteAsync(mesaSeleccionada.Id);
-                    if (eliminado)
-                    {
-                        MessageBox.Show("Mesa eliminada correctamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        await CargarMesasAsync();
-                    }
+                    await _mesaService.DeleteAsync(id.Value);
+                    await CargarMesasAsync();
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Error al eliminar mesa: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show($"Error al eliminar: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
-
-        private void dgvMesas_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
-
-        }
-
-        
     }
 }

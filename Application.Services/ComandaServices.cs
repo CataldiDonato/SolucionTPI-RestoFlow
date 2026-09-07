@@ -1,13 +1,14 @@
 ﻿using Data;
 using Domain.Model;
 using DTOs;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace Application.Services
 {
     public class ComandaServices : IComandaServices
     {
-        private readonly IComandaRepository _comandaRepository;
-        private readonly IDetalleComandaServices _detalleComandaServices;
+        public readonly IComandaRepository _comandaRepository;
+        public readonly IDetalleComandaServices _detalleComandaServices;
 
         public ComandaServices(IComandaRepository comandaRepository, IDetalleComandaServices detalleComandaServices)
         {
@@ -23,6 +24,7 @@ namespace Application.Services
                 Id = c.Id,
                 IdMesa = c.MesaId,
                 IdMozo = c.MozoId,
+                Estado = c.Estado,
                 Fecha = c.Fecha,
                 Total = c.Total
             });
@@ -38,6 +40,7 @@ namespace Application.Services
                 Id = comanda.Id,
                 IdMesa = comanda.MesaId,
                 IdMozo = comanda.MozoId,
+                Estado = comanda.Estado, 
                 Fecha = comanda.Fecha,
                 Total = comanda.Total
             };
@@ -141,6 +144,21 @@ namespace Application.Services
             comanda.Estado = EstadoComanda.Pagada;
 
             return await _comandaRepository.UpdateAsync(comanda);
+        }
+
+        public async Task<IEnumerable<DetalleComandaDTO>> GetDetallesByComandaIdAsync(int comandaId)
+        {
+            var detalles = await _comandaRepository.GetDetallesByComandaIdAsync(comandaId);
+
+            return detalles.Select(d => new DetalleComandaDTO
+            {
+                IdComanda = d.ComandaId,
+                IdProducto = d.ProductoId,
+                Cantidad = d.Cantidad,
+                SubTotal = d.SubTotal,
+                Estado = d.Estado,
+                IdCocinero = d.CocineroId 
+            });
         }
     }
 }

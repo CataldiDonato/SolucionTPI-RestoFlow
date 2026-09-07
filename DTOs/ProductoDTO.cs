@@ -14,8 +14,11 @@ namespace DTOs
         public string Descripcion { get; set; } = string.Empty;
         public string Tipo { get; set; } = string.Empty;
         public int CategoriaId { get; set; }
-        public string CategoriaNombre { get; set; } = string.Empty; // Ahora sí es string
-        public decimal PrecioActual { get; set; } // Decimal para dinero
+
+        public string CategoriaNombre { get; set; }
+
+        public decimal PrecioActual { get; set; }
+
     }
 
     public class CrearProductoDTO
@@ -24,7 +27,7 @@ namespace DTOs
         public string Descripcion { get; set; } = string.Empty;
         public string Tipo { get; set; } = string.Empty;
         public int CategoriaId { get; set; }
+        public decimal PrecioActual { get; set; }
         public decimal PrecioInicial { get; set; }
-        public decimal PrecioActual { get; set; } // Por si algún formulario viejo todavía lo llama así
     }
 }

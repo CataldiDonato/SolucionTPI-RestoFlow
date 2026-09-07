@@ -79,31 +79,43 @@ namespace RestoFlow.WinForms
         {
             // Registrar DbContext (SQL Server)
             services.AddDbContext<RestoFlowDbContext>(options =>
-                options.UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=RestoFlowDB_v2;Trusted_Connection=True;MultipleActiveResultSets=true"));
+                options.UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=RestoFlowDB_v3;Trusted_Connection=True;MultipleActiveResultSets=true"));
 
-            // Registrar Repositorios (Capa Data)
+            // --- REPOSITORIOS (Capa Data) ---
             services.AddScoped<IMesaRepository, MesaRepository>();
             services.AddScoped<IReservaRepository, ReservaRepository>();
             services.AddScoped<IUsuarioRepository, UsuarioRepository>();
             services.AddScoped<IProductoRepository, ProductoRepository>();
+            services.AddScoped<ICategoriaRepository, CategoriaRepository>();
+            services.AddScoped<IComandaRepository, ComandaRepository>();
+            services.AddScoped<IDetalleComandaRepository, DetalleComandaRepository>();
 
-            // Registrar Servicios (Capa Application.Services)
+            // --- SERVICIOS (Capa Application.Services) ---
             services.AddScoped<IMesaService, MesaService>();
             services.AddScoped<IReservaService, ReservaService>();
             services.AddScoped<IUsuarioService, UsuarioService>();
             services.AddScoped<IProductoService, ProductoService>();
+            services.AddScoped<ICategoriaService, CategoriaService>();
+            services.AddScoped<IDashboardService, DashboardService>();
+            services.AddScoped<IComandaServices, ComandaServices>();
+            services.AddScoped<IDetalleComandaServices, DetalleComandaServices>();
 
-            // Registrar Formularios en el Contenedor [1]
+            // --- FORMULARIOS (Capa WinForms) ---
             services.AddTransient<LoginForm>();
             services.AddTransient<MainForm>();
+            services.AddTransient<HomeForm>(); // Dashboard
             services.AddTransient<UsuarioForm>();
             services.AddTransient<UsuarioEditForm>();
             services.AddTransient<MesaForm>();
+            services.AddTransient<MesaEditForm>();
             services.AddTransient<ReservaForm>();
-
-            // para el home form y el dashboard
-            services.AddScoped<IDashboardService, DashboardService>();
-            services.AddTransient<HomeForm>();
+            services.AddTransient<ReservaEditForm>();
+            services.AddTransient<ProductoForm>();
+            services.AddTransient<ProductoEditForm>();
+            services.AddTransient<CategoriaEditForm>();
+            services.AddTransient<ComandaForm>();
+            services.AddTransient<ComandaEditForm>();
+            services.AddTransient<CocinaForm>();
         }
     }
 }

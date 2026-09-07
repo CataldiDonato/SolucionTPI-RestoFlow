@@ -10,6 +10,8 @@
         public EstadoReserva Estado { get; private set; }
         public string? MotivoCancelacion { get; private set; }
 
+        public int CantidadComensales { get; private set; }
+
         public ICollection<Mesa> Mesas { get; } = new List<Mesa>();
 
         public Reserva(DateTime fecha, string nombreCliente, string telefonoCliente)
@@ -63,6 +65,12 @@
         public void telefonoCliente(string telefono)
         {
             TelefonoCliente = telefono;
+        }
+
+        public void cantidadComensales(int cant)
+        {
+            CantidadComensales = cant;
+
         }
 
     }

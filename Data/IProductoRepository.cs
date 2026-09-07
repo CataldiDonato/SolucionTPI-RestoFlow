@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
+
 namespace Data
 {
     public interface IProductoRepository
@@ -12,5 +13,7 @@ namespace Data
         Task<bool> UpdateAsync(Producto producto);
         Task<bool> UpdatePriceAsync(int productoId, decimal nuevoPrecio);
         Task<bool> DeleteAsync(int id);
+
+        Task<PrecioProducto> GetPrecioActual(Producto producto);
     }
 }

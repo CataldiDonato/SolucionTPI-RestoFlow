@@ -50,5 +50,10 @@ namespace RestoFlow.WinForms
                 this.Cursor = Cursors.Default;
             }
         }
+
+        private void HomeForm_Load_1(object sender, EventArgs e)
+        {
+
+        }
     }
 }

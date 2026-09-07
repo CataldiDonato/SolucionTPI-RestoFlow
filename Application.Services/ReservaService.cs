@@ -7,10 +7,14 @@ namespace Application.Services
     public class ReservaService : IReservaService
     {
         private readonly IReservaRepository _reservaRepository;
+        private readonly IMesaRepository _mesaRepository; // Inyectamos el repositorio de mesas
 
-        public ReservaService(IReservaRepository reservaRepository)
+
+        public ReservaService(IReservaRepository reservaRepository, IMesaRepository mesaRepository)
         {
             _reservaRepository = reservaRepository;
+            _mesaRepository = mesaRepository;
+
         }
 
         public async Task<IEnumerable<ReservaDTO>> GetAllAsync()
@@ -45,9 +49,17 @@ namespace Application.Services
 
         public async Task<ReservaDTO> CreateAsync(CrearReservaDTO dto)
         {
+            var mesa = await _mesaRepository.GetByIdAsync(dto.MesaId);
+            if (mesa == null) throw new Exception("La mesa seleccionada no existe.");
+
             var nuevaReserva = new Reserva(dto.Fecha, dto.NombreCliente, dto.TelefonoCliente);
 
+            //  Asignamos físicamente la relación muchos a muchos en EF Core
+            nuevaReserva.Mesas.Add(mesa);
+
+            //persistimos en la base de datos la reserva
             var creada = await _reservaRepository.AddAsync(nuevaReserva);
+
 
             return new ReservaDTO
             {
@@ -58,6 +70,7 @@ namespace Application.Services
                 Estado = creada.Estado.ToString(),
                 MotivoCancelacion = creada.MotivoCancelacion
             };
+
         }
 
         public async Task<bool> UpdateAsync(int id, ReservaDTO dto)
@@ -68,6 +81,8 @@ namespace Application.Services
             existente.fecha(dto.Fecha);
             existente.nombreCliente(dto.NombreCliente);
             existente.telefonoCliente(dto.TelefonoCliente);
+            existente.cantidadComensales(dto.CantidadComensales); // actualizamos la cantidad de comensales
+
 
             if (dto.Estado == "Cancelada")
             {
@@ -77,6 +92,19 @@ namespace Application.Services
             {
                 existente.Confirmar();
             }
+
+            // Actualizar la mesa si cambió
+            var mesaAsociadaActual = existente.Mesas.FirstOrDefault();
+            if (mesaAsociadaActual == null || mesaAsociadaActual.Id != dto.MesaId)
+            {
+                existente.Mesas.Clear();
+                var nuevaMesa = await _mesaRepository.GetByIdAsync(dto.MesaId);
+                if (nuevaMesa != null)
+                {
+                    existente.Mesas.Add(nuevaMesa);
+                }
+            }
+
 
             return await _reservaRepository.UpdateAsync(existente);
         }

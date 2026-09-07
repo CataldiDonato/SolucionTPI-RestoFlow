@@ -108,7 +108,7 @@ namespace Application.Services
                 Descripcion = p.Descripcion,
                 Tipo = p.Tipo.ToString(),
                 CategoriaId = p.CategoriaId,
-                CategoriaNombre = p.Categoria != null ? p.Categoria.Nombre : string.Empty,
+                CategoriaNombre = p.Categoria != null ? p.Categoria.Nombre: string.Empty,   
                 PrecioActual = ObtenerPrecioActual(p)
             };
         }

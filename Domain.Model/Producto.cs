@@ -11,6 +11,8 @@
         public int CategoriaId { get; set; }
         public Categoria Categoria { get; set; } = null!;
 
+        
+
         // Relaciones
         //  public ICollection<PrecioProducto> Precios { get; set; } = new List<PrecioProducto>();
 
@@ -38,17 +40,18 @@
 
         public void precio(PrecioProducto nuevoPrecio)
         {
-            // Busco el índice del precio existente comparando FechaDesde y ProductoId con ==
-            int indice = Precios.FindIndex(p => p.FechaDesde == nuevoPrecio.FechaDesde && p.ProductoId == nuevoPrecio.ProductoId);
+            //busco el índice del precio existente
+          int indice = Precios.FindIndex(p => p.FechaDesde == nuevoPrecio.FechaDesde && p.ProductoId == nuevoPrecio.ProductoId);
 
             if (indice != -1)
             {
+
                 // Si existe, se reemplaza el objeto en esa posición exacta
                 Precios[indice] = nuevoPrecio;
             }
             else
             {
-                // Si no existía, se agrega al final de la lista
+                // Si no existía (ej. precio inicial o nuevo registro histórico), se agrega al final de la lista
                 Precios.Add(nuevoPrecio);
             }
         }

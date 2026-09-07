@@ -62,5 +62,13 @@ namespace Data
             }
             return false;
         }
+
+        public async Task<IEnumerable<DetalleComanda>> GetDetallesByComandaIdAsync(int comandaId)
+        {
+            return await _context.DetallesComandas
+                .Include(d => d.Producto)
+                .Where(d => d.ComandaId == comandaId)
+                .ToListAsync();
+        }
     }
 }

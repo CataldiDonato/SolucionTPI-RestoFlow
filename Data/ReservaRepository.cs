@@ -43,6 +43,7 @@ namespace Data
             existente.nombreCliente(reserva.NombreCliente);
             existente.telefonoCliente(reserva.TelefonoCliente);
             existente.estado(reserva.Estado);
+            existente.cantidadComensales(reserva.CantidadComensales);
 
             await _context.SaveChangesAsync();
             return true;

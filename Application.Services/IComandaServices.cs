@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Application.Services
 {
-    internal interface IComandaServices
+    public interface IComandaServices
     {
         Task<IEnumerable<ComandaDTO>> GetAllAsync();
         Task<ComandaDTO?> GetByIdAsync(int id);
@@ -17,5 +17,6 @@ namespace Application.Services
         Task<bool> AgregarProductoAComanda(int comandaId, int productoId, int cantidad);
         Task<bool> RecalcularYGuardarTotal(int comandaID);
         Task<bool> CerrarComandaAsync(int comandaId, int medioDePagoId);
+        Task<IEnumerable<DetalleComandaDTO>> GetDetallesByComandaIdAsync(int comandaId);
     }
 }
