@@ -35,6 +35,8 @@
             label1 = new Label();
             label2 = new Label();
             label3 = new Label();
+            label4 = new Label();
+            label5 = new Label();
             SuspendLayout();
             // 
             // txtEmail
@@ -101,11 +103,31 @@
             label3.Text = "LOGIN RESTOFLOW";
             label3.Click += label3_Click;
             // 
+            // label4
+            // 
+            label4.AutoSize = true;
+            label4.Location = new Point(12, 401);
+            label4.Name = "label4";
+            label4.Size = new Size(203, 20);
+            label4.TabIndex = 7;
+            label4.Text = "Email: admin@restoflow.com";
+            // 
+            // label5
+            // 
+            label5.AutoSize = true;
+            label5.Location = new Point(12, 421);
+            label5.Name = "label5";
+            label5.Size = new Size(156, 20);
+            label5.TabIndex = 8;
+            label5.Text = "Contraseña: admin123";
+            // 
             // LoginForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(label5);
+            Controls.Add(label4);
             Controls.Add(label3);
             Controls.Add(label2);
             Controls.Add(label1);
@@ -127,5 +149,7 @@
         private Label label1;
         private Label label2;
         private Label label3;
+        private Label label4;
+        private Label label5;
     }
 }
