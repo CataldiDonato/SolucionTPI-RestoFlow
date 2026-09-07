@@ -63,7 +63,9 @@ namespace Application.Services
                 IdComanda = d.ComandaId,
                 IdProducto = d.ProductoId,
                 Cantidad = d.Cantidad,
-                SubTotal = d.SubTotal
+                SubTotal = d.SubTotal,
+                Estado = d.Estado,             // 👉 AHORA SÍ MAPEA EL ESTADO
+                IdCocinero = d.CocineroId      // 👉 AHORA SÍ MAPEA EL COCINERO
             });
         }
 
@@ -77,7 +79,9 @@ namespace Application.Services
                 IdComanda = detalle.ComandaId,
                 IdProducto = detalle.ProductoId,
                 Cantidad = detalle.Cantidad,
-                SubTotal = detalle.SubTotal
+                SubTotal = detalle.SubTotal,
+                Estado = detalle.Estado,             // 👉 MAPEA EL ESTADO
+                IdCocinero = detalle.CocineroId      // 👉 MAPEA EL COCINERO
             };
         }
 
@@ -86,7 +90,7 @@ namespace Application.Services
             var detalle = await _detalleComandaRepository.GetByIdAsync(comandaId, productoId);
 
             if (detalle != null)
-            {
+            {   
                 //decimal precioUnitario = await _detalleComandaRepository.ObtenerPrecioProductoAsync(productoId);
 
                 detalle.Cantidad = dto.Cantidad;

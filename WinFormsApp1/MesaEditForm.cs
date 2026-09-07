@@ -27,35 +27,46 @@ namespace RestoFlow.WinForms
         private void InitializeComponentCustom()
         {
             this.Text = "Formulario de Mesa";
-            this.Size = new System.Drawing.Size(300, 180);
+            this.Size = new System.Drawing.Size(320, 200);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
 
-            lblCapacidad = new Label { Text = "Capacidad (Comensales):", Top = 20, Left = 20, Width = 150 };
-            numCapacidad = new NumericUpDown { Top = 45, Left = 20, Width = 100, Minimum = 1, Maximum = 30 };
+            lblCapacidad = new Label { Text = "Capacidad (Comensales):", Top = 25, Left = 25, Width = 180 };
+            numCapacidad = new NumericUpDown { Top = 50, Left = 25, Width = 120, Minimum = 1, Maximum = 50, Value = 4 };
 
-            btnGuardar = new Button { Text = "Guardar", Top = 90, Left = 70, Width = 90, Height = 35, DialogResult = DialogResult.OK };
-            btnCancelar = new Button { Text = "Cancelar", Top = 90, Left = 170, Width = 90, Height = 35, DialogResult = DialogResult.Cancel };
+            btnGuardar = new Button { Text = "Guardar", Top = 100, Left = 60, Width = 95, Height = 35 };
+            btnCancelar = new Button { Text = "Cancelar", Top = 100, Left = 165, Width = 95, Height = 35, DialogResult = DialogResult.Cancel };
 
             this.Controls.AddRange(new Control[] { lblCapacidad, numCapacidad, btnGuardar, btnCancelar });
 
             btnGuardar.Click += async (s, e) => await GuardarAsync();
+            btnCancelar.Click += (s, e) => this.Close();
         }
 
         private async Task CargarDatosAsync()
         {
             if (MesaId.HasValue)
             {
+                this.Text = "Editar Mesa";
                 var mesa = await _mesaService.GetByIdAsync(MesaId.Value);
                 if (mesa != null)
                 {
                     numCapacidad.Value = mesa.Capacidad;
                 }
             }
+            else
+            {
+                this.Text = "Nueva Mesa";
+                numCapacidad.Value = 4;
+            }
         }
 
         private async Task GuardarAsync()
         {
+            btnGuardar.Enabled = false;
+
             try
             {
                 if (MesaId.HasValue)
@@ -68,11 +79,15 @@ namespace RestoFlow.WinForms
                     var dto = new CrearMesaDTO { Capacidad = (int)numCapacidad.Value };
                     await _mesaService.CreateAsync(dto);
                 }
+
+                this.DialogResult = DialogResult.OK;
+                this.Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error al guardar: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                this.DialogResult = DialogResult.None; // Cancela el cierre del modal en caso de fallo
+                string msg = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+                MessageBox.Show($"Error al guardar: {msg}", "Error al guardar", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                btnGuardar.Enabled = true;
             }
         }
     }

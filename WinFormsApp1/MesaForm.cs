@@ -1,6 +1,8 @@
 ﻿using Application.Services;
 using DTOs;
+using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -27,14 +29,14 @@ namespace RestoFlow.WinForms
         private void InitializeComponentCustom()
         {
             this.Text = "Administración de Mesas";
-            this.Size = new System.Drawing.Size(600, 400);
+            this.Size = new System.Drawing.Size(620, 420);
             this.StartPosition = FormStartPosition.CenterScreen;
 
             // Grilla de Mesas
             dgvMesas = new DataGridView
             {
                 Location = new System.Drawing.Point(20, 20),
-                Size = new System.Drawing.Size(400, 320),
+                Size = new System.Drawing.Size(400, 330),
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
                 ReadOnly = true,
@@ -44,19 +46,28 @@ namespace RestoFlow.WinForms
             this.Controls.Add(dgvMesas);
 
             // Botones laterales
-            btnNueva = new Button { Text = "Nueva Mesa", Location = new System.Drawing.Point(440, 20), Width = 120, Height = 40 };
-            btnEditar = new Button { Text = "Editar Capacidad", Location = new System.Drawing.Point(440, 75), Width = 120, Height = 40 };
-            btnEliminar = new Button { Text = "Eliminar Mesa", Location = new System.Drawing.Point(440, 130), Width = 120, Height = 40 };
+            btnNueva = new Button { Text = "Nueva Mesa", Location = new System.Drawing.Point(440, 20), Width = 135, Height = 40 };
+            btnEditar = new Button { Text = "Editar Capacidad", Location = new System.Drawing.Point(440, 75), Width = 135, Height = 40 };
+            btnEliminar = new Button { Text = "Eliminar Mesa", Location = new System.Drawing.Point(440, 130), Width = 135, Height = 40 };
 
             this.Controls.AddRange(new Control[] { btnNueva, btnEditar, btnEliminar });
 
-            // Suscribir eventos asíncronos
+            // Suscribir eventos
             btnNueva.Click += async (s, e) => await AbrirMesaModalAsync(null);
             btnEditar.Click += async (s, e) => {
                 var mesaId = ObtenerSeleccionadoId();
-                if (mesaId.HasValue) await AbrirMesaModalAsync(mesaId.Value);
+                if (mesaId.HasValue)
+                    await AbrirMesaModalAsync(mesaId.Value);
+                else
+                    MessageBox.Show("Por favor, seleccione una mesa de la grilla para editar.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
             btnEliminar.Click += async (s, e) => await EliminarMesaAsync();
+
+            // Atajo: doble clic en la grilla para editar
+            dgvMesas.CellDoubleClick += async (s, e) => {
+                var mesaId = ObtenerSeleccionadoId();
+                if (mesaId.HasValue) await AbrirMesaModalAsync(mesaId.Value);
+            };
         }
 
         private async Task CargarMesasAsync()
@@ -65,11 +76,13 @@ namespace RestoFlow.WinForms
             {
                 var mesas = await _mesaService.GetAllAsync();
                 dgvMesas.DataSource = null;
-                dgvMesas.DataSource = mesas;
+                // 👉 ESTO ES LO QUE HACE APARECER LAS MESAS:
+                dgvMesas.DataSource = mesas.ToList();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error al cargar mesas: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                string msg = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+                MessageBox.Show($"Error al cargar mesas: {msg}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -82,8 +95,7 @@ namespace RestoFlow.WinForms
 
         private async Task AbrirMesaModalAsync(int? id)
         {
-            // Usamos el service provider para resolver el formulario con inyección de dependencias
-            var form = (MesaEditForm)_serviceProvider.GetService(typeof(MesaEditForm));
+            var form = _serviceProvider.GetRequiredService<MesaEditForm>();
             form.MesaId = id;
 
             if (form.ShowDialog() == DialogResult.OK)
@@ -95,9 +107,13 @@ namespace RestoFlow.WinForms
         private async Task EliminarMesaAsync()
         {
             var id = ObtenerSeleccionadoId();
-            if (!id.HasValue) return;
+            if (!id.HasValue)
+            {
+                MessageBox.Show("Por favor, seleccione una mesa para eliminar.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
 
-            var result = MessageBox.Show($"¿Está seguro de eliminar la Mesa N° {id}?", "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            var result = MessageBox.Show($"¿Está seguro de eliminar la Mesa N° {id}?", "Confirmar Eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (result == DialogResult.Yes)
             {
                 try
@@ -107,7 +123,8 @@ namespace RestoFlow.WinForms
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Error al eliminar: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    string msg = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+                    MessageBox.Show($"Error al eliminar: {msg}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }

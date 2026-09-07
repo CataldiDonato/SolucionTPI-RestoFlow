@@ -94,7 +94,7 @@
             lblCocinero.ForeColor = Color.Black;
             lblCocinero.Location = new Point(20, 48);
             lblCocinero.Name = "lblCocinero";
-            lblCocinero.Size = new Size(168, 23);
+            lblCocinero.Size = new Size(161, 23);
             lblCocinero.TabIndex = 1;
             lblCocinero.Text = "Cocinero de Turno: ";
             // 
@@ -105,10 +105,9 @@
             lblTitulo.ForeColor = Color.Black;
             lblTitulo.Location = new Point(18, 14);
             lblTitulo.Name = "lblTitulo";
-            lblTitulo.Size = new Size(340, 32);
+            lblTitulo.Size = new Size(227, 32);
             lblTitulo.TabIndex = 0;
             lblTitulo.Text = "Monitor de Cocina";
-            lblTitulo.Click += lblTitulo_Click;
             // 
             // grpPedidos
             // 
@@ -152,7 +151,6 @@
             Name = "CocinaForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Monitor de Cocina (KDS)";
-            Load += CocinaForm_Load_1;
             pnlTop.ResumeLayout(false);
             pnlTop.PerformLayout();
             grpPedidos.ResumeLayout(false);

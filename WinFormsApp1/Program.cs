@@ -42,6 +42,7 @@ namespace RestoFlow.WinForms
             {
                 var dbContext = scope.ServiceProvider.GetRequiredService<RestoFlowDbContext>();
                 dbContext.Database.EnsureCreated();
+                dbContext.Database.ExecuteSqlRaw("IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Mesas') DBCC CHECKIDENT ('Mesas', RESEED, 10);");
             }
 
             // 2. Bucle de Login / Logout continuo
