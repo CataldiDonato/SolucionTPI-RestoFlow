@@ -1,0 +1,23 @@
+﻿@page "/"
+<PageTitle>Inicio - RestoFlow</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="p-5 mb-4 bg-light rounded-3 shadow-sm mt-4">
+            <div class="container-fluid py-2">
+                <h1 class="display-5 fw-bold">🍽️ ¡Bienvenido, @context.User.Identity?.Name!</h1>
+                <p class="col-md-8 fs-4 mt-3">
+                    Estás logueado en el sistema de gestión RestoFlow.
+                    Usá el menú de la izquierda para acceder a los módulos de tu rol.
+                </p>
+            </div>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="p-5 mb-4 bg-light rounded-3 shadow-sm mt-4 text-center">
+            <h1 class="display-5 fw-bold">🍽️ RestoFlow</h1>
+            <p class="fs-4 mt-3">Por favor, iniciá sesión para acceder al sistema.</p>
+            <a href="login" class="btn btn-primary btn-lg mt-2">Iniciar Sesión</a>
+        </div>
+    </NotAuthorized>
+</AuthorizeView>

@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebAPI", "WebAPI\WebAPI.csp
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestoFlow.WinForms", "WinFormsApp1\RestoFlow.WinForms.csproj", "{D03705E8-DE9A-44B9-8CE5-F08E48518F7A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestoFlowBlazor", "RestoFlowBlazor\RestoFlowBlazor.csproj", "{0BBF095D-8C7F-483C-B1BB-5C2FBF23C580}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -45,6 +47,10 @@ Global
 		{D03705E8-DE9A-44B9-8CE5-F08E48518F7A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D03705E8-DE9A-44B9-8CE5-F08E48518F7A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D03705E8-DE9A-44B9-8CE5-F08E48518F7A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0BBF095D-8C7F-483C-B1BB-5C2FBF23C580}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0BBF095D-8C7F-483C-B1BB-5C2FBF23C580}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0BBF095D-8C7F-483C-B1BB-5C2FBF23C580}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0BBF095D-8C7F-483C-B1BB-5C2FBF23C580}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

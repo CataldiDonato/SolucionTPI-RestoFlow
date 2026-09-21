@@ -1,0 +1,23 @@
+﻿@page "/logout"
+@using RestoFlow.Web
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<div class="text-center mt-5">
+    <h3>👋 Cerrando sesión...</h3>
+    <p>Te estamos redirigiendo de forma segura.</p>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // 1. Llamamos a nuestro proveedor de seguridad personalizado
+        var customAuthStateProvider = (CustomAuthStateProvider)AuthStateProvider;
+
+        // 2. Ejecutamos la función que borra el Token de la memoria del navegador
+        await customAuthStateProvider.MarcarUsuarioComoDeslogueado();
+
+        // 3. Lo pateamos de vuelta a la pantalla de Login
+        NavigationManager.NavigateTo("/login", forceLoad: true);
+    }
+}

@@ -1,0 +1,254 @@
+﻿@page "/usuarios"
+@rendermode InteractiveServer // Lo tengo que poner en todas las paginas para que actualice 
+@using DTOs
+@using Microsoft.AspNetCore.Authorization
+@inject HttpClient Http
+
+@* EL CANDADO: Si un mozo intenta entrar a la URL escribiendo "/usuarios", Blazor lo patea *@
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Gestión de Usuarios - RestoFlow</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>👥 Gestión de Usuarios</h2>
+    <button class="btn btn-success" @onclick="AbrirNuevo">➕ Nuevo Usuario</button>
+</div>
+
+@if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger">@mensajeError</div>
+}
+
+@* --- PANTALLA DE FORMULARIO (Alta / Edición) --- *@
+@if (mostrandoFormulario)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h4 class="card-title">@(esEdicion ? "Editar Usuario" : "Nuevo Usuario")</h4>
+            <div class="row g-3 mt-2">
+                <div class="col-md-4">
+                    <label class="form-label">Nombre</label>
+                    <input type="text" class="form-control" @bind="usuarioForm.Nombre" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" @bind="usuarioForm.Email" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Rol</label>
+                    <select class="form-select" @bind="usuarioForm.Rol">
+                        <option value="Administrador">Administrador</option>
+                        <option value="Mozo">Mozo</option>
+                        <option value="Cocinero">Cocinero</option>
+                    </select>
+                </div>
+                @if (!esEdicion)
+                {
+                    <div class="col-md-4">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" class="form-control" @bind="passwordNueva" />
+                    </div>
+                }
+            </div>
+            <div class="mt-4">
+                <button class="btn btn-primary" @onclick="GuardarUsuario">💾 Guardar</button>
+                <button class="btn btn-secondary ms-2" @onclick="CerrarFormulario">Cancelar</button>
+            </div>
+        </div>
+    </div>
+}
+
+@* --- GRILLA Y BUSCADOR --- *@
+@if (!mostrandoFormulario)
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <input type="text" class="form-control w-25" placeholder="🔍 Buscar por nombre o email..."
+                   @bind="filtro" @bind:event="oninput" @onkeyup="Filtrar" />
+        </div>
+        <div class="card-body p-0">
+            @if (usuariosFiltrados == null)
+            {
+                <p class="p-4 text-muted">Cargando usuarios...</p>
+            }
+            else if (!usuariosFiltrados.Any())
+            {
+                <p class="p-4 text-muted">No se encontraron usuarios.</p>
+            }
+            else
+            {
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in usuariosFiltrados)
+                        {
+                            <tr>
+                                <td>@u.Id</td>
+                                <td>@u.Nombre</td>
+                                <td>@u.Email</td>
+                                <td><span class="badge bg-secondary">@u.Rol</span></td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => AbrirEdicion(u)">Editar</button>
+                                    <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => EliminarUsuario(u.Id)">Eliminar</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private List<UsuarioDTO>? usuarios;
+    private List<UsuarioDTO>? usuariosFiltrados;
+    private string filtro = "";
+    private string mensajeError = "";
+
+    // Variables de formulario
+    private bool mostrandoFormulario = false;
+    private bool esEdicion = false;
+    private UsuarioDTO usuarioForm = new();
+    private string passwordNueva = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarUsuarios();
+    }
+
+    private async Task CargarUsuarios()
+    {
+        try
+        {
+            // Le pega a la API usando el HttpClient que ya tiene inyectado el Token JWT
+            usuarios = await Http.GetFromJsonAsync<List<UsuarioDTO>>("api/usuarios");
+            Filtrar();
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al cargar la lista: " + ex.Message;
+        }
+    }
+
+    private void Filtrar()
+    {
+        if (usuarios == null) return;
+
+        if (string.IsNullOrWhiteSpace(filtro))
+        {
+            usuariosFiltrados = usuarios;
+        }
+        else
+        {
+            usuariosFiltrados = usuarios.Where(u =>
+                u.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Contains(filtro, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+    }
+
+    // --- ACCIONES DEL FORMULARIO ---
+
+    private void AbrirNuevo()
+    {
+        usuarioForm = new UsuarioDTO { Rol = "Mozo" }; // Rol por defecto
+        passwordNueva = "";
+        esEdicion = false;
+        mostrandoFormulario = true;
+        mensajeError = "";
+    }
+
+    private void AbrirEdicion(UsuarioDTO user)
+    {
+        // Copiamos los datos para no editar directamente la grilla antes de guardar
+        usuarioForm = new UsuarioDTO
+        {
+            Id = user.Id,
+            Nombre = user.Nombre,
+            Email = user.Email,
+            Rol = user.Rol
+        };
+        esEdicion = true;
+        mostrandoFormulario = true;
+        mensajeError = "";
+    }
+
+    private void CerrarFormulario()
+    {
+        mostrandoFormulario = false;
+    }
+
+    private async Task GuardarUsuario()
+    {
+        mensajeError = "";
+        try
+        {
+            if (esEdicion)
+            {
+                // Actualizar (PUT)
+                var response = await Http.PutAsJsonAsync($"api/usuarios/{usuarioForm.Id}", usuarioForm);
+                if (response.IsSuccessStatusCode)
+                {
+                    await CargarUsuarios();
+                    mostrandoFormulario = false;
+                }
+                else mensajeError = "Error al actualizar el usuario.";
+            }
+            else
+            {
+                // Alta (POST) - Acá necesitamos armar el DTO de creación que tiene contraseña
+                if (string.IsNullOrWhiteSpace(passwordNueva))
+                {
+                    mensajeError = "La contraseña es obligatoria.";
+                    return;
+                }
+
+                var crearDto = new CrearUsuarioDTO
+                {
+                    Nombre = usuarioForm.Nombre,
+                    Email = usuarioForm.Email,
+                    Rol = usuarioForm.Rol,
+                    Contrasenia = passwordNueva
+                };
+
+                var response = await Http.PostAsJsonAsync("api/usuarios", crearDto);
+                if (response.IsSuccessStatusCode)
+                {
+                    await CargarUsuarios();
+                    mostrandoFormulario = false;
+                }
+                else mensajeError = "Error al crear el usuario.";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al guardar: " + ex.Message;
+        }
+    }
+
+    private async Task EliminarUsuario(int id)
+    {
+        mensajeError = "";
+        try
+        {
+            var response = await Http.DeleteAsync($"api/usuarios/{id}");
+            if (response.IsSuccessStatusCode)
+            {
+                await CargarUsuarios();
+            }
+            else mensajeError = "No se pudo eliminar el usuario.";
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al eliminar: " + ex.Message;
+        }
+    }
+}

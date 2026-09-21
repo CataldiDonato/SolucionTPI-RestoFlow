@@ -1,0 +1,91 @@
+﻿@page "/login"
+@rendermode InteractiveServer
+@using DTOs
+@using RestoFlow.Web
+@inject HttpClient Http
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<PageTitle>Login - RestoFlow</PageTitle>
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card shadow">
+            <div class="card-body">
+                <h3 class="card-title text-center mb-4">🍽️ RestoFlow Web</h3>
+
+                @if (!string.IsNullOrEmpty(mensajeError))
+                {
+                    <div class="alert alert-danger">@mensajeError</div>
+                }
+
+                <div class="mb-3">
+                    <label>Email</label>
+                    <input type="email" class="form-control" @bind="loginDto.Email" placeholder="admin@restoflow.com" />
+                </div>
+                <div class="mb-3">
+                    <label>Contraseña</label>
+                    <input type="password" class="form-control" @bind="loginDto.Contrasenia" placeholder="******" />
+                </div>
+
+                <button class="btn btn-primary w-100" @onclick="IniciarSesion" disabled="@cargando">
+                    @(cargando ? "Iniciando..." : "Ingresar")
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginRequestDTO loginDto = new LoginRequestDTO();
+    private string? mensajeError;
+    private bool cargando = false;
+
+    private async Task IniciarSesion()
+    {
+        cargando = true;
+        mensajeError = null;
+
+        try
+        {
+            // Le pegamos a TU WebAPI
+            var response = await Http.PostAsJsonAsync("api/auth/login", loginDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var resultado = await response.Content.ReadFromJsonAsync<LoginResponse>();
+
+                if (resultado != null && !string.IsNullOrEmpty(resultado.Token))
+                {
+                    // 1. Convertimos el provider genérico a nuestro CustomAuthProvider
+                    var customAuthStateProvider = (CustomAuthStateProvider)AuthStateProvider;
+
+                    // 2. Guardamos el token y avisamos a la página
+                    await customAuthStateProvider.MarcarUsuarioComoLogueado(resultado.Token);
+
+                    // 3. Redirigimos al inicio de la web
+                    NavigationManager.NavigateTo("/");
+                }
+            }
+            else
+            {
+                mensajeError = "Email o contraseña incorrectos.";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al conectar con la API: " + ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    // Clase auxiliar interna para leer lo que devuelve tu API
+    private class LoginResponse
+    {
+        public string Token { get; set; } = string.Empty;
+        public UsuarioDTO? Usuario { get; set; }
+    }
+}
