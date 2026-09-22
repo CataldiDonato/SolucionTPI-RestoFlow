@@ -1,0 +1,335 @@
+@page "/productos"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Productos - RestoFlow</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>🍝 Gestión de Productos</h2>
+    @if (!mostrandoFormulario)
+    {
+        <button class="btn btn-success" @onclick="AbrirNuevo">➕ Nuevo Producto</button>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger">@mensajeError</div>
+}
+
+@* --- FORMULARIO (Alta / Edición) --- *@
+@if (mostrandoFormulario)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h4 class="card-title">@(esEdicion ? "Editar Producto" : "Nuevo Producto")</h4>
+            <div class="row g-3 mt-2">
+                <div class="col-md-6">
+                    <label class="form-label">Nombre</label>
+                    <input type="text" class="form-control" @bind="productoForm.Nombre" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Descripción</label>
+                    <input type="text" class="form-control" @bind="productoForm.Descripcion" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tipo</label>
+                    <select class="form-select" @bind="productoForm.Tipo">
+                        @foreach (var t in tipos)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Categoría</label>
+                    <select class="form-select" @bind="productoForm.CategoriaId">
+                        <option value="0">-- Seleccionar --</option>
+                        @foreach (var c in categorias)
+                        {
+                            <option value="@c.Id">@c.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Precio ($)</label>
+                    <input type="number" min="0" step="0.01" class="form-control" @bind="productoForm.PrecioActual" />
+                    @if (esEdicion)
+                    {
+                        <div class="form-text">Si cambiás el precio se guarda como un nuevo precio en el historial.</div>
+                    }
+                </div>
+            </div>
+            <div class="mt-4">
+                <button class="btn btn-primary" @onclick="GuardarProducto">💾 Guardar</button>
+                <button class="btn btn-secondary ms-2" @onclick="CerrarFormulario">Cancelar</button>
+            </div>
+        </div>
+    </div>
+}
+
+@* --- BUSCADOR Y GRILLA --- *@
+@if (!mostrandoFormulario)
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1">Nombre</label>
+                    <input type="text" class="form-control" placeholder="🔍 Buscar por nombre..."
+                           @bind="filtroNombre" @onkeyup="BuscarConEnter" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Categoría</label>
+                    <select class="form-select" @bind="filtroCategoriaId">
+                        <option value="0">Todas</option>
+                        @foreach (var c in categorias)
+                        {
+                            <option value="@c.Id">@c.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Tipo</label>
+                    <select class="form-select" @bind="filtroTipo">
+                        <option value="">Todos</option>
+                        @foreach (var t in tipos)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary" @onclick="CargarProductos">Buscar</button>
+                    <button class="btn btn-outline-secondary ms-1" @onclick="LimpiarFiltros">Limpiar</button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (productos == null)
+            {
+                <p class="p-4 text-muted">Cargando productos...</p>
+            }
+            else if (!productos.Any())
+            {
+                <p class="p-4 text-muted">No se encontraron productos.</p>
+            }
+            else
+            {
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Categoría</th>
+                            <th>Tipo</th>
+                            <th class="text-end">Precio</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in productos)
+                        {
+                            <tr>
+                                <td>@p.Id</td>
+                                <td>@p.Nombre</td>
+                                <td class="text-muted">@p.Descripcion</td>
+                                <td>@p.CategoriaNombre</td>
+                                <td><span class="badge @(p.Tipo == "Bebida" ? "bg-info" : "bg-secondary")">@p.Tipo</span></td>
+                                <td class="text-end text-nowrap">@p.PrecioActual.ToString("C")</td>
+                                <td class="text-end text-nowrap">
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => AbrirEdicion(p)">Editar</button>
+                                    <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => EliminarProducto(p)">Eliminar</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private readonly string[] tipos = { "Plato", "Bebida" };
+
+    private List<ProductoDTO>? productos;
+    private List<CategoriaDTO> categorias = new();
+    private string mensajeError = "";
+
+    // Filtros del buscador (se mandan a la API por querystring)
+    private string filtroNombre = "";
+    private int filtroCategoriaId = 0;
+    private string filtroTipo = "";
+
+    private bool mostrandoFormulario = false;
+    private bool esEdicion = false;
+    private ProductoDTO productoForm = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarCategorias();
+        await CargarProductos();
+    }
+
+    private async Task CargarCategorias()
+    {
+        try
+        {
+            categorias = await Http.GetFromJsonAsync<List<CategoriaDTO>>("api/categorias") ?? new();
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al cargar las categorías: " + ex.Message;
+        }
+    }
+
+    private async Task CargarProductos()
+    {
+        try
+        {
+            // Arma la URL solo con los filtros que tengan valor: api/productos?nombre=..&categoriaId=..&tipo=..
+            var filtros = new List<string>();
+            if (!string.IsNullOrWhiteSpace(filtroNombre))
+                filtros.Add($"nombre={Uri.EscapeDataString(filtroNombre.Trim())}");
+            if (filtroCategoriaId > 0)
+                filtros.Add($"categoriaId={filtroCategoriaId}");
+            if (!string.IsNullOrWhiteSpace(filtroTipo))
+                filtros.Add($"tipo={filtroTipo}");
+
+            var url = "api/productos" + (filtros.Any() ? "?" + string.Join("&", filtros) : "");
+            productos = await Http.GetFromJsonAsync<List<ProductoDTO>>(url);
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al cargar los productos: " + ex.Message;
+        }
+    }
+
+    private async Task BuscarConEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await CargarProductos();
+    }
+
+    private async Task LimpiarFiltros()
+    {
+        filtroNombre = "";
+        filtroCategoriaId = 0;
+        filtroTipo = "";
+        await CargarProductos();
+    }
+
+    private void AbrirNuevo()
+    {
+        productoForm = new ProductoDTO { Tipo = "Plato" };
+        esEdicion = false;
+        mostrandoFormulario = true;
+        mensajeError = "";
+    }
+
+    private void AbrirEdicion(ProductoDTO producto)
+    {
+        // Copia para no modificar la grilla antes de guardar
+        productoForm = new ProductoDTO
+        {
+            Id = producto.Id,
+            Nombre = producto.Nombre,
+            Descripcion = producto.Descripcion,
+            Tipo = producto.Tipo,
+            CategoriaId = producto.CategoriaId,
+            CategoriaNombre = producto.CategoriaNombre,
+            PrecioActual = producto.PrecioActual
+        };
+        esEdicion = true;
+        mostrandoFormulario = true;
+        mensajeError = "";
+    }
+
+    private void CerrarFormulario()
+    {
+        mostrandoFormulario = false;
+        mensajeError = "";
+    }
+
+    private async Task GuardarProducto()
+    {
+        mensajeError = "";
+
+        if (string.IsNullOrWhiteSpace(productoForm.Nombre))
+        {
+            mensajeError = "El nombre es obligatorio.";
+            return;
+        }
+        if (productoForm.CategoriaId <= 0)
+        {
+            mensajeError = "Seleccioná una categoría.";
+            return;
+        }
+        if (productoForm.PrecioActual <= 0)
+        {
+            mensajeError = "El precio debe ser mayor a 0.";
+            return;
+        }
+
+        try
+        {
+            HttpResponseMessage response;
+
+            if (esEdicion)
+            {
+                // El servicio compara el precio y, si cambió, registra el nuevo en el historial
+                response = await Http.PutAsJsonAsync($"api/productos/{productoForm.Id}", productoForm);
+            }
+            else
+            {
+                var crearDto = new CrearProductoDTO
+                {
+                    Nombre = productoForm.Nombre.Trim(),
+                    Descripcion = productoForm.Descripcion ?? "",
+                    Tipo = productoForm.Tipo,
+                    CategoriaId = productoForm.CategoriaId,
+                    PrecioActual = productoForm.PrecioActual,
+                    PrecioInicial = productoForm.PrecioActual
+                };
+                response = await Http.PostAsJsonAsync("api/productos", crearDto);
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                await CargarProductos();
+                mostrandoFormulario = false;
+            }
+            else mensajeError = "No se pudo guardar el producto.";
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al guardar: " + ex.Message;
+        }
+    }
+
+    private async Task EliminarProducto(ProductoDTO producto)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"¿Eliminar el producto \"{producto.Nombre}\"?"))
+            return;
+
+        mensajeError = "";
+        try
+        {
+            var response = await Http.DeleteAsync($"api/productos/{producto.Id}");
+            if (response.IsSuccessStatusCode)
+                await CargarProductos();
+            else
+                mensajeError = "No se pudo eliminar el producto (puede estar usado en una comanda).";
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al eliminar: " + ex.Message;
+        }
+    }
+}
