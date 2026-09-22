@@ -7,7 +7,9 @@ namespace WebAPI
     {
         public static void MapMesaEndpoints(this IEndpointRouteBuilder routes)
         {
-            var group = routes.MapGroup("/api/mesas").WithTags("Mesas");
+            var group = routes.MapGroup("/api/mesas")
+                              .WithTags("Mesas")
+                              .RequireAuthorization();
 
             group.MapGet("/", async (IMesaService mesaService) =>
             {
@@ -17,7 +19,8 @@ namespace WebAPI
             .WithName("GetAllMesas")
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status400BadRequest)
-            .WithOpenApi(); 
+            .WithOpenApi();
+            
             ;
 
             group.MapGet("/{id}", async (int id, IMesaService mesaService) =>

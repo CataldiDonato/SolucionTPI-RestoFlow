@@ -121,5 +121,6 @@ app.MapReservaEndpoints();
 app.MapAuthEndpoints(); // Para que aparesca el endpoint de login en Swagger
 app.MapUsuarioEndpoints();
 app.MapCategoriaEndpoints();
+app.MapProductoEndpoints();
 
 app.Run();
