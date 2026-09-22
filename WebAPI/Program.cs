@@ -23,7 +23,31 @@ builder.Services.AddScoped<IReservaService, ReservaService>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header
+    });
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 
 // Registrar Usuario en el Program.cs
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
@@ -96,5 +120,6 @@ app.MapMesaEndpoints();
 app.MapReservaEndpoints();
 app.MapAuthEndpoints(); // Para que aparesca el endpoint de login en Swagger
 app.MapUsuarioEndpoints();
+app.MapCategoriaEndpoints();
 
 app.Run();
