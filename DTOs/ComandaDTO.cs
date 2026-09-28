@@ -18,6 +18,8 @@ namespace DTOs
         public int IdMesa { get; set; }
         public int IdMozo { get; set; }
         public DateTime Fecha { get; set; }
+
+        public List<CrearDetallesComandaDTO> Detalles { get; set; } = new List<CrearDetallesComandaDTO>();
     }
 
     public class CerrarComandaDTO

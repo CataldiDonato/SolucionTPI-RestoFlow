@@ -15,6 +15,8 @@ namespace Application.Services
             _productoServices = productoServices;
         }
 
+
+        /*
         public async Task<bool> CreateAsync(CrearDetallesComandaDTO dto)
         {
             if (dto == null) return false;
@@ -22,7 +24,7 @@ namespace Application.Services
             var existe = await _detalleComandaRepository.GetByIdAsync(dto.IdComanda, dto.IdProducto);
 
             // Busca el precio actual del producto en la BD
-            //float precioUnitario = await _productoServices.(funcion para conseguir el precio)
+            float precioUnitario = await _productoServices.(funcion para conseguir el precio)
 
             if (existe == null)
             {
@@ -43,7 +45,47 @@ namespace Application.Services
             {
                 // Si ya existe el producto en esa comanda, suma la cantidad y recalculamos el SubTotal
                 existe.Cantidad += dto.Cantidad;
-                //existe.SubTotal = existe.Cantidad * precioUnitario;
+                existe.SubTotal = existe.Cantidad * precioUnitario;
+
+                return await _detalleComandaRepository.UpdateAsync(existe);
+            }
+        }
+
+        */
+
+        public async Task<bool> CreateAsync(CrearDetallesComandaDTO dto)
+        {
+            if (dto == null) return false;
+
+            //Buscamos el producto para obtener su precio actual
+            var producto = await _productoServices.GetByIdAsync(dto.IdProducto);
+            if (producto == null) throw new Exception("El producto no existe.");
+
+            // (Nota: Si tu DTO usa otro nombre como 'Precio' en vez de 'PrecioActual', cambialo acá)
+            decimal precioUnitario = producto.PrecioActual;
+
+            var existe = await _detalleComandaRepository.GetByIdAsync(dto.IdComanda, dto.IdProducto);
+
+            if (existe == null)
+            {
+                // Crea el registro calculando y congelando el SubTotal
+                var nuevoDetalle = new DetalleComanda
+                {
+                    ComandaId = dto.IdComanda,
+                    ProductoId = dto.IdProducto,
+                    Cantidad = dto.Cantidad,
+                    SubTotal = dto.Cantidad * precioUnitario, 
+                    Estado = EstadoDetalleComanda.Pendiente
+                };
+
+                await _detalleComandaRepository.AddAsync(nuevoDetalle);
+                return true;
+            }
+            else
+            {
+                // Si ya existe el producto en esa comanda, suma la cantidad y recalculamos el SubTotal
+                existe.Cantidad += dto.Cantidad;
+                existe.SubTotal = existe.Cantidad * precioUnitario; 
 
                 return await _detalleComandaRepository.UpdateAsync(existe);
             }
@@ -85,6 +127,7 @@ namespace Application.Services
             };
         }
 
+        /*
         public async Task<bool> UpdateAsync(int comandaId, int productoId, DetalleComandaDTO dto)
         {
             var detalle = await _detalleComandaRepository.GetByIdAsync(comandaId, productoId);
@@ -100,7 +143,29 @@ namespace Application.Services
             }
             return false;
         }
+        */
 
+
+        public async Task<bool> UpdateAsync(int comandaId, int productoId, DetalleComandaDTO dto)
+        {
+            var detalle = await _detalleComandaRepository.GetByIdAsync(comandaId, productoId);
+
+            if (detalle != null)
+            {
+                // Buscamos el producto mediante el servicio para obtener el precio real
+                var producto = await _productoServices.GetByIdAsync(productoId);
+                if (producto == null) throw new Exception("El producto no existe.");
+
+                decimal precioUnitario = producto.PrecioActual;
+
+                // Actualizamos la cantidad y recalculamos el SubTotal
+                detalle.Cantidad = dto.Cantidad;
+                detalle.SubTotal = dto.Cantidad * precioUnitario;
+
+                return await _detalleComandaRepository.UpdateAsync(detalle);
+            }
+            return false;
+        }
         public async Task<bool> CambiarEstadoPlatoAsync(int comandaId, int productoId, EstadoDetalleComanda nuevoEstado, int? cocineroId = null)
         {
             var detalle = await _detalleComandaRepository.GetByIdAsync(comandaId, productoId);

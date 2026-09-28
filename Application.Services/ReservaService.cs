@@ -19,22 +19,46 @@ namespace Application.Services
 
         public async Task<IEnumerable<ReservaDTO>> GetAllAsync()
         {
-            var reservas = await _reservaRepository.GetAllAsync();
-            return reservas.Select(r => new ReservaDTO
+            // Obtenemos todas las reservas desde la base de datos
+            var reservasDb = await _reservaRepository.GetAllAsync();
+
+            // Eliminamos duplicados en memoria usando el ID (por si el JOIN multiplicó filas)
+            var reservasUnicas = reservasDb
+                .GroupBy(r => r.Id)
+                .Select(g => g.First())
+                .ToList();
+
+            var listaDTOs = new List<ReservaDTO>();
+
+            foreach (var r in reservasUnicas)
             {
-                Id = r.Id,
-                Fecha = r.Fecha,
-                NombreCliente = r.NombreCliente,
-                TelefonoCliente = r.TelefonoCliente,
-                Estado = r.Estado.ToString(),
-                MotivoCancelacion = r.MotivoCancelacion
-            });
+                // Buscamos si tiene alguna mesa asociada
+                var mesaAsociada = r.Mesas?.FirstOrDefault();
+                int idMesa = mesaAsociada != null ? mesaAsociada.Id : 0;
+
+                listaDTOs.Add(new ReservaDTO
+                {
+                    Id = r.Id,
+                    Fecha = r.Fecha,
+                    NombreCliente = r.NombreCliente,
+                    TelefonoCliente = r.TelefonoCliente,
+                    Estado = r.Estado.ToString(),
+                    MotivoCancelacion = r.MotivoCancelacion,
+                    CantidadComensales = r.CantidadComensales, // Debería funcionar si la tabla tiene los datos 
+                    MesaId = idMesa // Asignación segura
+                });
+            }
+
+            return listaDTOs;
         }
 
         public async Task<ReservaDTO?> GetByIdAsync(int id)
         {
             var r = await _reservaRepository.GetByIdAsync(id);
             if (r == null) return null;
+
+            var mesaAsociada = r.Mesas?.FirstOrDefault();
+            int idMesa = mesaAsociada != null ? mesaAsociada.Id : 0; //(agregue estas dos lineas)
 
             return new ReservaDTO
             {
@@ -43,7 +67,11 @@ namespace Application.Services
                 NombreCliente = r.NombreCliente,
                 TelefonoCliente = r.TelefonoCliente,
                 Estado = r.Estado.ToString(),
-                MotivoCancelacion = r.MotivoCancelacion
+                MotivoCancelacion = r.MotivoCancelacion,
+
+                CantidadComensales = r.CantidadComensales, //(agregue estas dos lineas)
+                MesaId = idMesa
+
             };
         }
 
@@ -54,12 +82,15 @@ namespace Application.Services
 
             var nuevaReserva = new Reserva(dto.Fecha, dto.NombreCliente, dto.TelefonoCliente);
 
-            //  Asignamos físicamente la relación muchos a muchos en EF Core
+            // ¡ESTA ES LA LÍNEA QUE FALTABA! 
+            // Le pasamos los comensales del formulario a la entidad antes de guardar
+            nuevaReserva.cantidadComensales(dto.CantidadComensales);
+
+            // Asignamos físicamente la relación muchos a muchos en EF Core
             nuevaReserva.Mesas.Add(mesa);
 
-            //persistimos en la base de datos la reserva
+            // Persistimos en la base de datos la reserva
             var creada = await _reservaRepository.AddAsync(nuevaReserva);
-
 
             return new ReservaDTO
             {
@@ -68,9 +99,12 @@ namespace Application.Services
                 NombreCliente = creada.NombreCliente,
                 TelefonoCliente = creada.TelefonoCliente,
                 Estado = creada.Estado.ToString(),
-                MotivoCancelacion = creada.MotivoCancelacion
-            };
+                MotivoCancelacion = creada.MotivoCancelacion,
 
+                // AGREGAMOS ESTAS DOS PARA QUE EL DTO VUELVA COMPLETO
+                CantidadComensales = creada.CantidadComensales,
+                MesaId = dto.MesaId
+            };
         }
 
         public async Task<bool> UpdateAsync(int id, ReservaDTO dto)

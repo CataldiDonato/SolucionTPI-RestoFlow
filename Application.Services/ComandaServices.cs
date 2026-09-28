@@ -1,6 +1,7 @@
 ﻿using Data;
 using Domain.Model;
 using DTOs;
+using System;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace Application.Services
@@ -52,12 +53,30 @@ namespace Application.Services
             {
                 MesaId = dto.IdMesa,
                 MozoId = dto.IdMozo,
-                Fecha = dto.Fecha,
+                // Fecha = dto.Fecha,
+                Fecha = DateTime.Now, // correccion de fecha ya que desde el front no se manda, y nunca llega
+                                        // por ende el sistema le asigna la actual
                 Total = 0 // Inicializa en 0
             };
 
             var comanda = await _comandaRepository.AddAsync(nuevaComanda);
 
+
+            // guardamos las lineas de productos (Detalles)
+            if (dto.Detalles != null && dto.Detalles.Any())
+            {
+                foreach (var detalle in dto.Detalles)
+                {
+                    // este método guarda la línea y vuelve a calcular el total de la comanda
+                    await AgregarProductoAComanda(comanda.Id, detalle.IdProducto, detalle.Cantidad);
+                }
+            }
+
+            // traemos la comanda actualizada de la base de datos para leer el total calculado
+            var comandaActualizada = await _comandaRepository.GetByIdAsync(comanda.Id);
+
+
+            /*
             return new ComandaDTO
             {
                 Id = comanda.Id,
@@ -65,7 +84,17 @@ namespace Application.Services
                 IdMozo = comanda.MozoId,
                 Fecha = comanda.Fecha,
                 Total = comanda.Total
+            };*/
+
+            return new ComandaDTO
+            {
+                Id = comandaActualizada.Id,
+                IdMesa = comandaActualizada.MesaId,
+                IdMozo = comandaActualizada.MozoId,
+                Fecha = comandaActualizada.Fecha,
+                Total = comandaActualizada.Total
             };
+        
         }
 
         public async Task<bool> UpdateAsync(int id, ComandaDTO dto)

@@ -56,11 +56,15 @@ builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 // Registro de Repositorios (Capa Data)
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IProductoRepository, ProductoRepository>();
+builder.Services.AddScoped<IComandaRepository, ComandaRepository>(); // -- agregado
+builder.Services.AddScoped<IDetalleComandaRepository, DetalleComandaRepository>(); // -- agregado
 builder.Services.AddSingleton<TokenService>();
 
 // Registro de Servicios (Capa Application.Services)
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
+builder.Services.AddScoped<IComandaServices, ComandaServices>(); // -- agregado
+builder.Services.AddScoped<IDetalleComandaServices, DetalleComandaServices>(); // -- agregado
 
 
 var jwtKey = builder.Configuration["Jwt:Key"];
@@ -122,5 +126,6 @@ app.MapAuthEndpoints(); // Para que aparesca el endpoint de login en Swagger
 app.MapUsuarioEndpoints();
 app.MapCategoriaEndpoints();
 app.MapProductoEndpoints();
+app.MapComandaEndpoints(); // agregadop
 
 app.Run();

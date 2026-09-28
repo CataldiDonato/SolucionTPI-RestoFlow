@@ -1,0 +1,270 @@
+﻿@page "/comandas"
+@using DTOs
+@inject HttpClient Http
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Gestión de Comandas</h3>
+    <button class="btn btn-success" @onclick="AbrirModalNuevo">
+        <span class="bi bi-plus-circle"></span> Nueva Comanda
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensajeError
+        <button type="button" class="btn-close" @onclick="() => mensajeError = null"></button>
+    </div>
+}
+
+@if (comandas == null)
+{
+    <p><em>Cargando...</em></p>
+}
+else if (!comandas.Any())
+{
+    <p>No hay comandas registradas.</p>
+}
+else
+{
+    <table class="table table-striped table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Mesa N°</th>
+                <th>Fecha</th>
+                <th>Total</th>
+                <th class="text-center">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var comanda in comandas)
+            {
+                <tr>
+                    <td>@comanda.Id</td>
+                    <td>@comanda.IdMesa</td>
+                    <td>@comanda.Fecha.ToString("g")</td>
+                    <td>$ @comanda.Total</td>
+                    <td class="text-center">
+                        <button class="btn btn-outline-danger btn-sm" @onclick="() => EliminarComanda(comanda.Id)">
+                            Eliminar
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@* Modal Maestro/Detalle para Crear Comanda *@
+@if (mostrarModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5); overflow-y: auto;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title">Nueva Comanda (Maestro / Detalle)</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body">
+
+                    <!-- MAESTRO (Cabecera) -->
+                    <h6 class="text-primary border-bottom pb-2">Datos de la Comanda</h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Mesa N°:</label>
+                            <input type="number" class="form-control" @bind="nuevaComanda.IdMesa" min="1" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Mozo ID:</label>
+                            <input type="number" class="form-control" @bind="nuevaComanda.IdMozo" min="1" /> 
+                        </div>
+                    </div>
+
+                    <!-- en MAESTRO (Cabecera) agregue para que se pueda ingresar el id del mozo-->
+
+                    <!-- DETALLE (Líneas de la comanda) -->
+                    <h6 class="text-primary border-bottom pb-2">Agregar Productos</h6>
+                    <div class="row mb-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label">Producto ID:</label>
+                            <input type="number" class="form-control" @bind="productoIdTemp" min="1" placeholder="Ej: 1" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Cantidad:</label>
+                            <input type="number" class="form-control" @bind="cantidadTemp" min="1" />
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" class="btn btn-secondary w-100" @onclick="AgregarLinea">
+                                Agregar a la lista
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- GRILLA TEMPORAL DE DETALLES -->
+                    @if (nuevaComanda.Detalles != null && nuevaComanda.Detalles.Any())
+                    {
+                        <table class="table table-sm table-bordered mt-3">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th>Producto ID</th>
+                                    <th>Cantidad</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var det in nuevaComanda.Detalles)
+                                {
+                                    <tr>
+                                        <td>@det.IdProducto</td>
+                                        <td>@det.Cantidad</td>
+                                        <td>
+                                            <button type="button" class="btn btn-danger btn-sm" @onclick="() => QuitarLinea(det)">
+                                                <i class="bi bi-trash"></i> Quitar
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning py-2 mt-3">No hay productos agregados a esta comanda.</div>
+                    }
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModal">Cancelar</button>
+                    <!-- Al guardar, se envía Maestro y Detalle juntos -->
+                    <button type="button" class="btn btn-success" @onclick="GuardarComandaCompleta" disabled="@guardando">
+                        @(guardando ? "Guardando..." : "Confirmar Comanda")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ComandaDTO>? comandas;
+    private CrearComandaDTO nuevaComanda = new();
+
+    // Variables temporales para ir armando las líneas antes de guardar
+    private int productoIdTemp = 0;
+    private int cantidadTemp = 1;
+
+    private bool mostrarModal = false;
+    private bool guardando = false;
+    private string? mensajeError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarComandas();
+    }
+
+    private async Task CargarComandas()
+    {
+        try
+        {
+            mensajeError = null;
+            comandas = await Http.GetFromJsonAsync<List<ComandaDTO>>("api/comandas");
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al obtener comandas: {ex.Message}";
+        }
+    }
+
+    private void AbrirModalNuevo()
+    {
+        // Se inicializa la cabecera y se prepara la lista vacía para los detalles
+        nuevaComanda = new CrearComandaDTO();
+        nuevaComanda.Detalles = new List<CrearDetallesComandaDTO>();
+
+        productoIdTemp = 0;
+        cantidadTemp = 1;
+        mostrarModal = true;
+    }
+
+    private void CerrarModal()
+    {
+        mostrarModal = false;
+    }
+
+    private void AgregarLinea()
+    {
+        if (productoIdTemp > 0 && cantidadTemp > 0)
+        {
+            nuevaComanda.Detalles ??= new List<CrearDetallesComandaDTO>();
+
+            // Usamos CrearDetallesComandaDTO y la propiedad IdProducto
+            nuevaComanda.Detalles.Add(new CrearDetallesComandaDTO
+            {
+                IdProducto = productoIdTemp,
+                Cantidad = cantidadTemp
+            });
+
+            productoIdTemp = 0;
+            cantidadTemp = 1;
+        }
+    }
+
+    private void QuitarLinea(CrearDetallesComandaDTO detalle)
+    {
+        nuevaComanda.Detalles?.Remove(detalle);
+    }
+
+    private async Task GuardarComandaCompleta()
+    {
+        if (nuevaComanda.Detalles == null || !nuevaComanda.Detalles.Any())
+        {
+            mensajeError = "Debes agregar al menos un producto a la comanda.";
+            return;
+        }
+
+        try
+        {
+            guardando = true;
+            mensajeError = null;
+
+            // Se envía un único POST con la cabecera y la lista de detalles anidada
+            var response = await Http.PostAsJsonAsync("api/comandas", nuevaComanda);
+
+            if (response.IsSuccessStatusCode)
+            {
+                mostrarModal = false;
+                await CargarComandas();
+            }
+            else
+            {
+                var errorMsg = await response.Content.ReadAsStringAsync();
+                mensajeError = $"No se pudo crear la comanda: {errorMsg}";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error de comunicación: {ex.Message}";
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private async Task EliminarComanda(int id)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"api/comandas/{id}");
+            if (response.IsSuccessStatusCode)
+            {
+                await CargarComandas();
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al eliminar: {ex.Message}";
+        }
+    }
+}
