@@ -7,7 +7,7 @@ namespace WebAPI
     {
             public static void MapReservaEndpoints(this IEndpointRouteBuilder routes)
             {
-            var group = routes.MapGroup("/api/reservas").WithTags("Reservas");
+            var group = routes.MapGroup("/api/reservas").WithTags("Reservas").RequireAuthorization(); 
 
             group.MapGet("/", async (IReservaService reservaService) =>
             {

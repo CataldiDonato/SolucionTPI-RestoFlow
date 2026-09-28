@@ -29,6 +29,7 @@ namespace RestoFlow.WinForms
             _productoService = productoService;
             _comandaService = comandaService;
             this.Load += ComandaEditForm_Load;
+            dgvItems.CellDoubleClick += dgvItems_CellDoubleClick;
         }
 
         private async void ComandaEditForm_Load(object? sender, EventArgs e)
@@ -117,25 +118,25 @@ namespace RestoFlow.WinForms
 
             try
             {
-                // 1. Creamos la comanda con el mozo logueado [1]
                 int mozoId = SesionActual.UsuarioId > 0 ? SesionActual.UsuarioId : 1;
 
+                // Armamos el paquete completo (Cabecera + Detalles)
                 var nuevaComandaDTO = new CrearComandaDTO
                 {
                     IdMesa = mesaId,
                     IdMozo = mozoId,
-                    Fecha = DateTime.Now
+                    Fecha = DateTime.Now,
+                    Detalles = _items.Select(i => new CrearDetallesComandaDTO
+                    {
+                        IdProducto = i.ProductoId,
+                        Cantidad = i.Cantidad
+                    }).ToList()
                 };
 
+                // Un solo llamado transaccional al servicio
                 var comandaCreada = await _comandaService.CreateAsync(nuevaComandaDTO);
 
-                // 2. Le agregamos cada uno de los productos elegidos
-                foreach (var item in _items)
-                {
-                    await _comandaService.AgregarProductoAComanda(comandaCreada.Id, item.ProductoId, item.Cantidad);
-                }
-
-                MessageBox.Show($"¡Comanda #{comandaCreada.Id} enviada a cocina con éxito!", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"¡Comanda enviada a cocina con éxito!", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
@@ -149,10 +150,31 @@ namespace RestoFlow.WinForms
             }
         }
 
+
         private void btnCancelar_Click(object? sender, EventArgs e)
         {
             this.DialogResult = DialogResult.Cancel;
             this.Close();
         }
+
+
+        private void dgvItems_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            // Verificamos que se haya hecho clic en una fila válida y no en los títulos
+            if (e.RowIndex >= 0)
+            {
+                var item = (ItemPedidoLocal)dgvItems.Rows[e.RowIndex].DataBoundItem;
+
+                var confirmacion = MessageBox.Show($"¿Desea quitar '{item.NombreProducto}' del pedido?", "Quitar producto", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+                if (confirmacion == DialogResult.Yes)
+                {
+                    _items.Remove(item);
+                    RefrescarGrilla();
+                }
+            }
+        }
     }
 }
+
+
