@@ -71,6 +71,17 @@
             </Authorized>
         </AuthorizeView>
 
+        <!-- ADMINISTRADORES Y COCINEROS -->
+        <AuthorizeView Roles="Administrador, Cocinero">
+            <Authorized>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="cocina">
+                        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Cocina
+                    </NavLink>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+
         <!-- LOGOUT (Visible para cualquiera que esté logueado) -->
         <AuthorizeView>
             <Authorized>

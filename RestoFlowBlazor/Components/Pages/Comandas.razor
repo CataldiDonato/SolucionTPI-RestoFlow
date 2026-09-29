@@ -1,6 +1,8 @@
 ﻿@page "/comandas"
 @using DTOs
+@using Domain.Model
 @inject HttpClient Http
+@implements IDisposable
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3>Gestión de Comandas</h3>
@@ -34,23 +36,88 @@ else
                 <th>Mesa N°</th>
                 <th>Fecha</th>
                 <th>Total</th>
+                <th>Cocina</th>
                 <th class="text-center">Acciones</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var comanda in comandas)
             {
+                var platos = PlatosDe(comanda.Id);
                 <tr>
                     <td>@comanda.Id</td>
                     <td>@comanda.IdMesa</td>
                     <td>@comanda.Fecha.ToString("g")</td>
                     <td>$ @comanda.Total</td>
+                    <td>
+                        @if (platos.Any())
+                        {
+                            var pendientes = platos.Count(d => d.Estado == EstadoDetalleComanda.Pendiente);
+                            var enPreparacion = platos.Count(d => d.Estado == EstadoDetalleComanda.En_Preparacion);
+                            var listos = platos.Count(d => d.Estado == EstadoDetalleComanda.Finalizada);
+
+                            if (pendientes > 0) { <span class="badge bg-secondary me-1">@pendientes pendiente(s)</span> }
+                            if (enPreparacion > 0) { <span class="badge bg-warning text-dark me-1">@enPreparacion en preparación</span> }
+                            if (listos > 0) { <span class="badge bg-success me-1">🔔 @listos listo(s)</span> }
+                        }
+                        else
+                        {
+                            <span class="text-muted small">—</span>
+                        }
+                    </td>
                     <td class="text-center">
+                        @if (platos.Any())
+                        {
+                            <button class="btn btn-outline-primary btn-sm" @onclick="() => AlternarDetalle(comanda.Id)">
+                                @(comandasExpandidas.Contains(comanda.Id) ? "Ocultar platos" : "Ver platos")
+                            </button>
+                        }
                         <button class="btn btn-outline-danger btn-sm" @onclick="() => EliminarComanda(comanda.Id)">
                             Eliminar
                         </button>
                     </td>
                 </tr>
+                @if (comandasExpandidas.Contains(comanda.Id) && platos.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="bg-light">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Descripción</th>
+                                        <th>Cantidad</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var det in platos)
+                                    {
+                                        <tr class="@(det.Estado == EstadoDetalleComanda.Finalizada ? "table-success" : det.Estado == EstadoDetalleComanda.En_Preparacion ? "table-warning" : "")">
+                                            <td>@det.ProductoNombre</td>
+                                            <td class="text-muted">@det.ProductoDescripcion</td>
+                                            <td>@det.Cantidad</td>
+                                            <td>
+                                                @switch (det.Estado)
+                                                {
+                                                    case EstadoDetalleComanda.Pendiente:
+                                                        <span class="badge bg-secondary">Pendiente</span>
+                                                        break;
+                                                    case EstadoDetalleComanda.En_Preparacion:
+                                                        <span class="badge bg-warning text-dark">En preparación</span>
+                                                        break;
+                                                    case EstadoDetalleComanda.Finalizada:
+                                                        <span class="badge bg-success">Listo para retirar</span>
+                                                        break;
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                }
             }
         </tbody>
     </table>
@@ -72,33 +139,73 @@ else
                     <h6 class="text-primary border-bottom pb-2">Datos de la Comanda</h6>
                     <div class="row mb-4">
                         <div class="col-md-6">
-                            <label class="form-label">Mesa N°:</label>
-                            <input type="number" class="form-control" @bind="nuevaComanda.IdMesa" min="1" />
+                            <label class="form-label">Mesa:</label>
+                            @if (!mesasDisponibles.Any())
+                            {
+                                <div class="alert alert-warning py-2 mb-0">No hay mesas disponibles.</div>
+                            }
+                            else
+                            {
+                                <select class="form-select" @bind="nuevaComanda.IdMesa">
+                                    <option value="0">-- Seleccioná una mesa --</option>
+                                    @foreach (var m in mesasDisponibles)
+                                    {
+                                        <option value="@m.Id">Mesa N° @m.Id (@m.Capacidad personas)</option>
+                                    }
+                                </select>
+                            }
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Mozo ID:</label>
-                            <input type="number" class="form-control" @bind="nuevaComanda.IdMozo" min="1" /> 
+                            <label class="form-label">Mozo:</label>
+                            @* El mozo es el usuario logueado; la API lo toma del token *@
+                            <input type="text" class="form-control" value="@nombreMozo" readonly />
                         </div>
                     </div>
 
-                    <!-- en MAESTRO (Cabecera) agregue para que se pueda ingresar el id del mozo-->
-
                     <!-- DETALLE (Líneas de la comanda) -->
                     <h6 class="text-primary border-bottom pb-2">Agregar Productos</h6>
-                    <div class="row mb-3 align-items-end">
-                        <div class="col-md-5">
-                            <label class="form-label">Producto ID:</label>
-                            <input type="number" class="form-control" @bind="productoIdTemp" min="1" placeholder="Ej: 1" />
+                    <div class="row mb-2 align-items-end">
+                        <div class="col-md-9">
+                            <label class="form-label">Buscar producto:</label>
+                            <input type="text" class="form-control" placeholder="Nombre o descripción..."
+                                   @bind="filtroProducto" @bind:event="oninput" />
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label">Cantidad:</label>
                             <input type="number" class="form-control" @bind="cantidadTemp" min="1" />
                         </div>
-                        <div class="col-md-3">
-                            <button type="button" class="btn btn-secondary w-100" @onclick="AgregarLinea">
-                                Agregar a la lista
-                            </button>
-                        </div>
+                    </div>
+
+                    <div class="border rounded mb-3" style="max-height: 250px; overflow-y: auto;">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light" style="position: sticky; top: 0;">
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Descripción</th>
+                                    <th>Precio</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in ProductosFiltrados)
+                                {
+                                    <tr>
+                                        <td>@p.Nombre</td>
+                                        <td class="text-muted">@p.Descripcion</td>
+                                        <td>$ @p.PrecioActual</td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => AgregarLinea(p)">
+                                                Agregar
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!ProductosFiltrados.Any())
+                                {
+                                    <tr><td colspan="4" class="text-muted">No hay productos que coincidan.</td></tr>
+                                }
+                            </tbody>
+                        </table>
                     </div>
 
                     <!-- GRILLA TEMPORAL DE DETALLES -->
@@ -107,7 +214,8 @@ else
                         <table class="table table-sm table-bordered mt-3">
                             <thead class="table-secondary">
                                 <tr>
-                                    <th>Producto ID</th>
+                                    <th>Producto</th>
+                                    <th>Descripción</th>
                                     <th>Cantidad</th>
                                     <th>Acción</th>
                                 </tr>
@@ -116,7 +224,8 @@ else
                                 @foreach (var det in nuevaComanda.Detalles)
                                 {
                                     <tr>
-                                        <td>@det.IdProducto</td>
+                                        <td>@NombreProducto(det.IdProducto)</td>
+                                        <td class="text-muted">@DescripcionProducto(det.IdProducto)</td>
                                         <td>@det.Cantidad</td>
                                         <td>
                                             <button type="button" class="btn btn-danger btn-sm" @onclick="() => QuitarLinea(det)">
@@ -147,20 +256,97 @@ else
 }
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? authState { get; set; }
+
     private List<ComandaDTO>? comandas;
     private CrearComandaDTO nuevaComanda = new();
 
+    private List<MesaDTO> mesas = new();
+    private List<ProductoDTO> productos = new();
+    private string nombreMozo = "";
+
+    // Mesas disponibles = las que no tienen una comanda abierta
+    private IEnumerable<MesaDTO> mesasDisponibles =>
+        mesas.Where(m => comandas == null || !comandas.Any(c => c.IdMesa == m.Id && c.Estado == Domain.Model.EstadoComanda.Abierta));
+
     // Variables temporales para ir armando las líneas antes de guardar
-    private int productoIdTemp = 0;
+    private string filtroProducto = "";
     private int cantidadTemp = 1;
+
+    private IEnumerable<ProductoDTO> ProductosFiltrados =>
+        string.IsNullOrWhiteSpace(filtroProducto)
+            ? productos
+            : productos.Where(p => p.Nombre.Contains(filtroProducto, StringComparison.OrdinalIgnoreCase)
+                                || (p.Descripcion ?? "").Contains(filtroProducto, StringComparison.OrdinalIgnoreCase));
+
+    private string NombreProducto(int id) => productos.FirstOrDefault(p => p.Id == id)?.Nombre ?? $"#{id}";
+    private string DescripcionProducto(int id) => productos.FirstOrDefault(p => p.Id == id)?.Descripcion ?? "";
 
     private bool mostrarModal = false;
     private bool guardando = false;
     private string? mensajeError;
 
+    // Estado de los platos en cocina, por comanda (solo comandas abiertas)
+    private Dictionary<int, List<DetalleCocinaDTO>> platosPorComanda = new();
+    private HashSet<int> comandasExpandidas = new();
+
+    // Se refresca el estado de cocina cada 10 segundos para ver cuándo un plato está listo
+    private System.Threading.Timer? timer;
+
+    private List<DetalleCocinaDTO> PlatosDe(int comandaId) =>
+        platosPorComanda.TryGetValue(comandaId, out var platos) ? platos : new();
+
     protected override async Task OnInitializedAsync()
     {
+        if (authState != null)
+            nombreMozo = (await authState).User.Identity?.Name ?? "";
+
         await CargarComandas();
+        await CargarMesasYProductos();
+
+        timer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                await CargarEstadoCocina();
+                StateHasChanged();
+            });
+        }, null, 10000, 10000);
+    }
+
+    private async Task CargarEstadoCocina()
+    {
+        try
+        {
+            var comandasCocina = await Http.GetFromJsonAsync<List<ComandaCocinaDTO>>("api/comandas/cocina") ?? new();
+            platosPorComanda = comandasCocina.ToDictionary(c => c.Id, c => c.Detalles);
+        }
+        catch
+        {
+            // Silencioso: si falla un refresco se mantiene lo último que se mostró
+        }
+    }
+
+    private void AlternarDetalle(int comandaId)
+    {
+        if (!comandasExpandidas.Remove(comandaId))
+            comandasExpandidas.Add(comandaId);
+    }
+
+    public void Dispose() => timer?.Dispose();
+
+    private async Task CargarMesasYProductos()
+    {
+        try
+        {
+            mesas = await Http.GetFromJsonAsync<List<MesaDTO>>("api/mesas") ?? new();
+            productos = await Http.GetFromJsonAsync<List<ProductoDTO>>("api/productos") ?? new();
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al obtener mesas/productos: {ex.Message}";
+        }
     }
 
     private async Task CargarComandas()
@@ -169,6 +355,7 @@ else
         {
             mensajeError = null;
             comandas = await Http.GetFromJsonAsync<List<ComandaDTO>>("api/comandas");
+            await CargarEstadoCocina();
         }
         catch (Exception ex)
         {
@@ -182,7 +369,7 @@ else
         nuevaComanda = new CrearComandaDTO();
         nuevaComanda.Detalles = new List<CrearDetallesComandaDTO>();
 
-        productoIdTemp = 0;
+        filtroProducto = "";
         cantidadTemp = 1;
         mostrarModal = true;
     }
@@ -192,22 +379,28 @@ else
         mostrarModal = false;
     }
 
-    private void AgregarLinea()
+    private void AgregarLinea(ProductoDTO producto)
     {
-        if (productoIdTemp > 0 && cantidadTemp > 0)
-        {
-            nuevaComanda.Detalles ??= new List<CrearDetallesComandaDTO>();
+        if (cantidadTemp < 1) return;
 
-            // Usamos CrearDetallesComandaDTO y la propiedad IdProducto
+        nuevaComanda.Detalles ??= new List<CrearDetallesComandaDTO>();
+
+        // Si el producto ya está en la lista, sumamos la cantidad en vez de duplicar la línea
+        var existente = nuevaComanda.Detalles.FirstOrDefault(d => d.IdProducto == producto.Id);
+        if (existente != null)
+        {
+            existente.Cantidad += cantidadTemp;
+        }
+        else
+        {
             nuevaComanda.Detalles.Add(new CrearDetallesComandaDTO
             {
-                IdProducto = productoIdTemp,
+                IdProducto = producto.Id,
                 Cantidad = cantidadTemp
             });
-
-            productoIdTemp = 0;
-            cantidadTemp = 1;
         }
+
+        cantidadTemp = 1;
     }
 
     private void QuitarLinea(CrearDetallesComandaDTO detalle)
@@ -217,6 +410,12 @@ else
 
     private async Task GuardarComandaCompleta()
     {
+        if (nuevaComanda.IdMesa <= 0)
+        {
+            mensajeError = "Seleccioná una mesa.";
+            return;
+        }
+
         if (nuevaComanda.Detalles == null || !nuevaComanda.Detalles.Any())
         {
             mensajeError = "Debes agregar al menos un producto a la comanda.";
