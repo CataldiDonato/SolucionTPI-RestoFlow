@@ -1,0 +1,195 @@
+@page "/cocina"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Domain.Model
+@inject HttpClient Http
+@implements IDisposable
+
+@attribute [Authorize(Roles = "Administrador, Cocinero")]
+
+<PageTitle>Cocina - RestoFlow</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>👨‍🍳 Cocina</h2>
+    <div class="d-flex align-items-center gap-3">
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="verTerminadas" @bind="mostrarTerminadas" />
+            <label class="form-check-label" for="verTerminadas">Mostrar comandas terminadas</label>
+        </div>
+        <button class="btn btn-outline-primary" @onclick="CargarComandas">🔄 Refrescar</button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @mensajeError
+        <button type="button" class="btn-close" @onclick="() => mensajeError = null"></button>
+    </div>
+}
+
+@if (comandas == null)
+{
+    <p><em>Cargando...</em></p>
+}
+else if (!ComandasVisibles.Any())
+{
+    <div class="alert alert-success">No hay pedidos pendientes en cocina. 🎉</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var comanda in ComandasVisibles)
+        {
+            <div class="col-lg-6 col-xl-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong>Comanda #@comanda.Id — Mesa N° @comanda.IdMesa</strong>
+                        <small class="text-muted">@comanda.Fecha.ToString("HH:mm")</small>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var det in comanda.Detalles)
+                        {
+                            <li class="list-group-item @ClaseFila(det.Estado)">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <span class="fw-bold">@det.Cantidad x @det.ProductoNombre</span>
+                                        @if (!string.IsNullOrWhiteSpace(det.ProductoDescripcion))
+                                        {
+                                            <div class="small text-muted">@det.ProductoDescripcion</div>
+                                        }
+                                    </div>
+                                    <span class="badge @ClaseBadge(det.Estado)">@TextoEstado(det.Estado)</span>
+                                </div>
+                                <div class="mt-2 d-flex gap-1">
+                                    @switch (det.Estado)
+                                    {
+                                        case EstadoDetalleComanda.Pendiente:
+                                            <button class="btn btn-sm btn-warning" disabled="@procesando"
+                                                    @onclick="() => CambiarEstado(det, EstadoDetalleComanda.En_Preparacion)">
+                                                Empezar a preparar
+                                            </button>
+                                            break;
+                                        case EstadoDetalleComanda.En_Preparacion:
+                                            <button class="btn btn-sm btn-success" disabled="@procesando"
+                                                    @onclick="() => CambiarEstado(det, EstadoDetalleComanda.Finalizada)">
+                                                ✔ Listo
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-secondary" disabled="@procesando"
+                                                    @onclick="() => CambiarEstado(det, EstadoDetalleComanda.Pendiente)">
+                                                Volver a pendiente
+                                            </button>
+                                            break;
+                                        case EstadoDetalleComanda.Finalizada:
+                                            <button class="btn btn-sm btn-outline-secondary" disabled="@procesando"
+                                                    @onclick="() => CambiarEstado(det, EstadoDetalleComanda.En_Preparacion)">
+                                                Volver a preparación
+                                            </button>
+                                            break;
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<ComandaCocinaDTO>? comandas;
+    private bool mostrarTerminadas = false;
+    private bool procesando = false;
+    private string? mensajeError;
+
+    // Se refresca sola cada 10 segundos (igual que el monitor de cocina de WinForms)
+    private System.Threading.Timer? timer;
+
+    // Por defecto se ocultan las comandas vacías o con todos los platos finalizados
+    private IEnumerable<ComandaCocinaDTO> ComandasVisibles =>
+        (comandas ?? new()).Where(c => c.Detalles.Any() &&
+            (mostrarTerminadas || c.Detalles.Any(d => d.Estado != EstadoDetalleComanda.Finalizada)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarComandas();
+
+        timer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                await CargarComandas();
+                StateHasChanged();
+            });
+        }, null, 10000, 10000);
+    }
+
+    private async Task CargarComandas()
+    {
+        try
+        {
+            comandas = await Http.GetFromJsonAsync<List<ComandaCocinaDTO>>("api/comandas/cocina");
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al obtener las comandas: {ex.Message}";
+        }
+    }
+
+    private async Task CambiarEstado(DetalleCocinaDTO det, EstadoDetalleComanda nuevoEstado)
+    {
+        try
+        {
+            procesando = true;
+            mensajeError = null;
+
+            var dto = new CambiarEstadoDetalleDTO
+            {
+                IdComanda = det.IdComanda,
+                IdProducto = det.IdProducto,
+                NuevoEstado = nuevoEstado
+            };
+
+            var response = await Http.PutAsJsonAsync($"api/comandas/{det.IdComanda}/detalles/{det.IdProducto}/estado", dto);
+
+            if (response.IsSuccessStatusCode)
+                await CargarComandas();
+            else
+                mensajeError = $"No se pudo cambiar el estado: {await response.Content.ReadAsStringAsync()}";
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error de comunicación: {ex.Message}";
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private static string TextoEstado(EstadoDetalleComanda e) => e switch
+    {
+        EstadoDetalleComanda.Pendiente => "Pendiente",
+        EstadoDetalleComanda.En_Preparacion => "En preparación",
+        EstadoDetalleComanda.Finalizada => "Listo",
+        _ => e.ToString()
+    };
+
+    private static string ClaseBadge(EstadoDetalleComanda e) => e switch
+    {
+        EstadoDetalleComanda.Pendiente => "bg-secondary",
+        EstadoDetalleComanda.En_Preparacion => "bg-warning text-dark",
+        EstadoDetalleComanda.Finalizada => "bg-success",
+        _ => "bg-light text-dark"
+    };
+
+    private static string ClaseFila(EstadoDetalleComanda e) => e switch
+    {
+        EstadoDetalleComanda.En_Preparacion => "list-group-item-warning",
+        EstadoDetalleComanda.Finalizada => "list-group-item-success",
+        _ => ""
+    };
+
+    public void Dispose() => timer?.Dispose();
+}

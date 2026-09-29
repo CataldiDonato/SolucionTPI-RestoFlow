@@ -18,5 +18,6 @@ namespace Application.Services
         Task<bool> RecalcularYGuardarTotal(int comandaID);
         Task<bool> CerrarComandaAsync(int comandaId, int medioDePagoId);
         Task<IEnumerable<DetalleComandaDTO>> GetDetallesByComandaIdAsync(int comandaId);
+        Task<IEnumerable<ComandaCocinaDTO>> GetComandasCocinaAsync();
     }
 }

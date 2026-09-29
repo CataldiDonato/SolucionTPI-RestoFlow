@@ -70,5 +70,16 @@ namespace Data
                 .Where(d => d.ComandaId == comandaId)
                 .ToListAsync();
         }
+
+        // Para la cocina: comandas abiertas con sus platos y los datos del producto
+        public async Task<IEnumerable<Comanda>> GetAbiertasConProductosAsync()
+        {
+            return await _context.Comandas
+                .Include(c => c.DetallesComandas)
+                    .ThenInclude(d => d.Producto)
+                .Where(c => c.Estado == EstadoComanda.Abierta)
+                .OrderBy(c => c.Fecha)
+                .ToListAsync();
+        }
     }
 }

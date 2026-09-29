@@ -10,5 +10,6 @@ namespace Data
         Task<bool> UpdateAsync(Comanda comanda);
         Task<bool> DeleteAsync(int id);
         Task<IEnumerable<DetalleComanda>> GetDetallesByComandaIdAsync(int comandaId);
+        Task<IEnumerable<Comanda>> GetAbiertasConProductosAsync();
     }
 }

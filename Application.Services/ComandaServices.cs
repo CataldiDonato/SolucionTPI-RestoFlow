@@ -186,7 +186,29 @@ namespace Application.Services
                 Cantidad = d.Cantidad,
                 SubTotal = d.SubTotal,
                 Estado = d.Estado,
-                IdCocinero = d.CocineroId 
+                IdCocinero = d.CocineroId
+            });
+        }
+
+        public async Task<IEnumerable<ComandaCocinaDTO>> GetComandasCocinaAsync()
+        {
+            var comandas = await _comandaRepository.GetAbiertasConProductosAsync();
+
+            return comandas.Select(c => new ComandaCocinaDTO
+            {
+                Id = c.Id,
+                IdMesa = c.MesaId,
+                Fecha = c.Fecha,
+                Detalles = c.DetallesComandas.Select(d => new DetalleCocinaDTO
+                {
+                    IdComanda = d.ComandaId,
+                    IdProducto = d.ProductoId,
+                    ProductoNombre = d.Producto?.Nombre ?? $"#{d.ProductoId}",
+                    ProductoDescripcion = d.Producto?.Descripcion ?? string.Empty,
+                    Cantidad = d.Cantidad,
+                    Estado = d.Estado,
+                    IdCocinero = d.CocineroId
+                }).ToList()
             });
         }
     }
