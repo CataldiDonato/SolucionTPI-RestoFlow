@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using Domain.Model;
 using DTOs;
 using System;
@@ -10,11 +10,11 @@ namespace RestoFlow.WinForms
 {
     public partial class ReservaEditForm : Form
     {
-        private readonly IReservaService _reservaService;
-        private readonly IMesaService _mesaService;
+        private readonly ReservaApiClient _reservaService;
+        private readonly MesaApiClient _mesaService;
         public int? ReservaId { get; set; }
 
-        public ReservaEditForm(IReservaService reservaService, IMesaService mesaService)
+        public ReservaEditForm(ReservaApiClient reservaService, MesaApiClient mesaService)
         {
             InitializeComponent(); // Usamos el InitializeComponent estándar del diseñador
             _reservaService = reservaService;

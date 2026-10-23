@@ -13,10 +13,25 @@ namespace Application.Services
     public class CategoriaService : ICategoriaService
     {
         private readonly ICategoriaRepository _categoriaRepository;
+        private readonly IProductoRepository _productoRepository;
 
-        public CategoriaService(ICategoriaRepository categoriaRepository)
+        public CategoriaService(ICategoriaRepository categoriaRepository, IProductoRepository productoRepository)
         {
             _categoriaRepository = categoriaRepository;
+            _productoRepository = productoRepository;
+        }
+
+        // Reglas de negocio: nombre obligatorio, de hasta 50 caracteres y sin repetir
+        private async Task ValidarNombreAsync(string nombre, int? idActual = null)
+        {
+            if (string.IsNullOrWhiteSpace(nombre))
+                throw new ArgumentException("El nombre de la categoría es obligatorio.");
+            if (nombre.Trim().Length > 50)
+                throw new ArgumentException("El nombre de la categoría no puede superar los 50 caracteres.");
+
+            var categorias = await _categoriaRepository.GetAllAsync();
+            if (categorias.Any(c => c.Id != idActual && c.Nombre.Trim().Equals(nombre.Trim(), StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Ya existe una categoría llamada '{nombre.Trim()}'.");
         }
 
         public async Task<IEnumerable<CategoriaDTO>> GetAllAsync()
@@ -43,10 +58,11 @@ namespace Application.Services
 
         public async Task<CategoriaDTO> CreateAsync(CrearCategoriaDTO dto)
         {
-            // Regla de negocio básica: comprobar nombre duplicado si lo requiere
+            await ValidarNombreAsync(dto.Nombre);
+
             var nuevaCategoria = new Categoria
             {
-                Nombre = dto.Nombre
+                Nombre = dto.Nombre.Trim()
             };
 
             var creada = await _categoriaRepository.AddAsync(nuevaCategoria);
@@ -60,10 +76,12 @@ namespace Application.Services
 
         public async Task<bool> UpdateAsync(int id, CategoriaDTO dto)
         {
+            await ValidarNombreAsync(dto.Nombre, id);
+
             var categoria = new Categoria
             {
                 Id = id,
-                Nombre = dto.Nombre
+                Nombre = dto.Nombre.Trim()
             };
 
             return await _categoriaRepository.UpdateAsync(categoria);
@@ -71,6 +89,9 @@ namespace Application.Services
 
         public async Task<bool> DeleteAsync(int id)
         {
+            if (await _productoRepository.ExisteEnCategoriaAsync(id))
+                throw new InvalidOperationException("No se puede eliminar la categoría porque tiene productos asociados. Primero mové o eliminá esos productos.");
+
             return await _categoriaRepository.DeleteAsync(id);
         }
     }

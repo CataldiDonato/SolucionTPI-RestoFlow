@@ -171,7 +171,7 @@
                 await CargarCategorias();
                 mostrandoFormulario = false;
             }
-            else mensajeError = "No se pudo guardar la categoría.";
+            else mensajeError = await response.LeerErrorAsync("No se pudo guardar la categoría.");
         }
         catch (Exception ex)
         {
@@ -193,7 +193,7 @@
             if (response.IsSuccessStatusCode)
                 await CargarCategorias();
             else
-                mensajeError = "No se pudo eliminar la categoría.";
+                mensajeError = await response.LeerErrorAsync("No se pudo eliminar la categoría.");
         }
         catch (Exception ex)
         {

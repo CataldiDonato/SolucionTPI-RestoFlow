@@ -3,6 +3,11 @@ using Microsoft.AspNetCore.Components.Authorization;
 using RestoFlow.Web;
 using RestoFlowBlazor.Components;
 
+// Montos y fechas con formato argentino ($ 1.234,50 - dd/MM/yyyy)
+var cultura = new System.Globalization.CultureInfo("es-AR");
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = cultura;
+System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = cultura;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.

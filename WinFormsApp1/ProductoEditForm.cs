@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using Domain.Model;
 using DTOs;
 using System;
@@ -10,11 +10,11 @@ namespace RestoFlow.WinForms
 {
     public partial class ProductoEditForm : Form
     {
-        private readonly IProductoService _productoService;
-        private readonly ICategoriaService _categoriaService;
+        private readonly ProductoApiClient _productoService;
+        private readonly CategoriaApiClient _categoriaService;
         public int? ProductoId { get; set; }
 
-        public ProductoEditForm(IProductoService productoService, ICategoriaService categoriaService)
+        public ProductoEditForm(ProductoApiClient productoService, CategoriaApiClient categoriaService)
         {
             InitializeComponent();
             _productoService = productoService;

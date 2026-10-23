@@ -11,6 +11,9 @@ namespace WebAPI
                               .WithTags("Productos")
                               .RequireAuthorization();
 
+            // Consultar: cualquier usuario logueado (el mozo los necesita para tomar pedidos). ABM: solo administrador.
+            var escritura = group.MapGroup("").RequireAuthorization(Roles.Administrador);
+
 
             group.MapGet("/", async (string? nombre, int? categoriaId, string? tipo, IProductoService productoService) =>
             {
@@ -45,7 +48,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapPost("/", async (CrearProductoDTO dto, IProductoService productoService) =>
+            escritura.MapPost("/", async (CrearProductoDTO dto, IProductoService productoService) =>
             {
                 var creada = await productoService.CreateAsync(dto);
                 return Results.Created($"/api/productos/{creada.Id}", creada);
@@ -56,7 +59,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapPut("/{id}", async (int id, ProductoDTO dto, IProductoService productoService) =>
+            escritura.MapPut("/{id}", async (int id, ProductoDTO dto, IProductoService productoService) =>
             {
                 var actualizada = await productoService.UpdateAsync(id, dto);
                 return actualizada ? Results.NoContent() : Results.NotFound();
@@ -67,7 +70,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapDelete("/{id}", async (int id, IProductoService productoService) =>
+            escritura.MapDelete("/{id}", async (int id, IProductoService productoService) =>
             {
                 var eliminada = await productoService.DeleteAsync(id);
                 return eliminada ? Results.NoContent() : Results.NotFound();
@@ -78,7 +81,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapPut("/{id}/precio", async (int id, decimal nuevoPrecio, IProductoService productoService) =>
+            escritura.MapPut("/{id}/precio", async (int id, decimal nuevoPrecio, IProductoService productoService) =>
             {
                 if (nuevoPrecio <= 0)
                     return Results.BadRequest("El precio debe ser mayor a 0.");

@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using Domain.Model;
 using DTOs;
 
@@ -6,10 +6,10 @@ namespace RestoFlow.WinForms
 {
     public partial class UsuarioEditForm : Form
     {
-        private readonly IUsuarioService _usuarioService;
+        private readonly UsuarioApiClient _usuarioService;
         private int? _usuarioId = null; // Si es null es "Alta", si tiene valor es "Edición"
 
-        public UsuarioEditForm(IUsuarioService usuarioService)
+        public UsuarioEditForm(UsuarioApiClient usuarioService)
         {
             InitializeComponent();
             _usuarioService = usuarioService;
@@ -58,9 +58,15 @@ namespace RestoFlow.WinForms
                 return;
             }
 
-            if (_usuarioId == null && string.IsNullOrWhiteSpace(txtPassword.Text))
+            if (!System.Text.RegularExpressions.Regex.IsMatch(txtEmail.Text.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
             {
-                lblError.Text = "La contraseña es obligatoria para un usuario nuevo.";
+                lblError.Text = "El email no tiene un formato válido (ej: nombre@restoflow.com).";
+                return;
+            }
+
+            if (_usuarioId == null && txtPassword.Text.Length < 6)
+            {
+                lblError.Text = "La contraseña debe tener al menos 6 caracteres.";
                 return;
             }
 

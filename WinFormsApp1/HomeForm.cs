@@ -1,13 +1,13 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using DTOs;
 
 namespace RestoFlow.WinForms
 {
     public partial class HomeForm : Form
     {
-        private readonly IDashboardService _dashboardService;
+        private readonly DashboardApiClient _dashboardService;
 
-        public HomeForm(IDashboardService dashboardService)
+        public HomeForm(DashboardApiClient dashboardService)
         {
             InitializeComponent();
             _dashboardService = dashboardService;

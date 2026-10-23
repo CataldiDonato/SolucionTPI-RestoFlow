@@ -113,6 +113,16 @@ namespace Data
         }
 
 
+        public async Task<bool> TieneVentasAsync(int id)
+        {
+            return await _context.DetallesComandas.AnyAsync(d => d.ProductoId == id);
+        }
+
+        public async Task<bool> ExisteEnCategoriaAsync(int categoriaId)
+        {
+            return await _context.Productos.AnyAsync(p => p.CategoriaId == categoriaId);
+        }
+
         // esto se agrega porque está en el contrato de la interfaz
         public async Task<PrecioProducto?> GetPrecioActual(Producto producto)
         {

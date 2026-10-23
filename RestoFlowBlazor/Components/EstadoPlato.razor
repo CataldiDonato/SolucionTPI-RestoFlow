@@ -1,0 +1,18 @@
+@using Domain.Model
+
+@switch (Estado)
+{
+    case EstadoDetalleComanda.Pendiente:
+        <span class="badge bg-secondary">Pendiente</span>
+        break;
+    case EstadoDetalleComanda.En_Preparacion:
+        <span class="badge bg-warning text-dark">En preparación</span>
+        break;
+    case EstadoDetalleComanda.Finalizada:
+        <span class="badge bg-success">Listo</span>
+        break;
+}
+
+@code {
+    [Parameter] public EstadoDetalleComanda Estado { get; set; }
+}

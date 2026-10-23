@@ -11,6 +11,9 @@ namespace WebAPI
                               .WithTags("Mesas")
                               .RequireAuthorization();
 
+            // Consultar mesas: cualquier usuario logueado. Altas/bajas/modificaciones: administrador y mozo.
+            var escritura = group.MapGroup("").RequireAuthorization(Roles.Salon);
+
             group.MapGet("/", async (IMesaService mesaService) =>
             {
                 var mesas = await mesaService.GetAllAsync();
@@ -34,7 +37,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapPost("/", async (CrearMesaDTO dto, IMesaService mesaService) =>
+            escritura.MapPost("/", async (CrearMesaDTO dto, IMesaService mesaService) =>
             {
                 var creada = await mesaService.CreateAsync(dto);
                 return Results.Created($"/api/mesas/{creada.Id}", creada);
@@ -45,7 +48,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapPut("/{id}", async (int id, MesaDTO dto, IMesaService mesaService) =>
+            escritura.MapPut("/{id}", async (int id, MesaDTO dto, IMesaService mesaService) =>
             {
                 var actualizada = await mesaService.UpdateAsync(id, dto);
                 return actualizada ? Results.NoContent() : Results.NotFound();
@@ -56,7 +59,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapDelete("/{id}", async (int id, IMesaService mesaService) =>
+            escritura.MapDelete("/{id}", async (int id, IMesaService mesaService) =>
             {
                 var eliminada = await mesaService.DeleteAsync(id);
                 return eliminada ? Results.NoContent() : Results.NotFound();

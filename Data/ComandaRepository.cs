@@ -16,6 +16,9 @@ namespace Data
         {
             return await _context.Comandas
                 .Include(c => c.DetallesComandas)
+                .Include(c => c.Mozo)
+                .Include(c => c.MedioDePago)
+                .OrderByDescending(c => c.Fecha)
                 .ToListAsync();
         }
 
@@ -23,6 +26,8 @@ namespace Data
         {
             return await _context.Comandas
                 .Include(c => c.DetallesComandas)
+                .Include(c => c.Mozo)
+                .Include(c => c.MedioDePago)
                 .FirstOrDefaultAsync(c => c.Id == id);
         }
 
@@ -80,6 +85,18 @@ namespace Data
                 .Where(c => c.Estado == EstadoComanda.Abierta)
                 .OrderBy(c => c.Fecha)
                 .ToListAsync();
+        }
+    
+        public async Task<IEnumerable<MedioDePago>> GetMediosDePagoAsync()
+        {
+            return await _context.MediosDePago.OrderBy(m => m.Id).ToListAsync();
+        }
+
+        public async Task<bool> MesaTieneComandaAbiertaAsync(int mesaId, int? excluirComandaId = null)
+        {
+            return await _context.Comandas.AnyAsync(c => c.MesaId == mesaId
+                && c.Estado == EstadoComanda.Abierta
+                && (excluirComandaId == null || c.Id != excluirComandaId));
         }
     }
 }

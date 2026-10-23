@@ -1,12 +1,11 @@
-using Application.Services;
-using Data;
-using Microsoft.EntityFrameworkCore;
+using API.Clients;
 using Microsoft.Extensions.DependencyInjection;
 using WinFormsApp1;
 
 namespace RestoFlow.WinForms
 {
-    // Clase global para saber quiÈn iniciÛ sesiÛn y quÈ rol tiene [1]
+    // Clase global para saber qui√©n inici√≥ sesi√≥n y qu√© rol tiene.
+    // El token JWT lo guarda API.Clients.ApiClient y viaja en cada pedido a la API.
     public static class SesionActual
     {
         public static int UsuarioId { get; set; }
@@ -32,74 +31,55 @@ namespace RestoFlow.WinForms
         {
             ApplicationConfiguration.Initialize();
 
-            // Configurar InyecciÛn de Dependencias
+            // Montos y fechas con formato argentino ($ 1.234,50 - dd/MM/yyyy)
+            var cultura = new System.Globalization.CultureInfo("es-AR");
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = cultura;
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = cultura;
+            Thread.CurrentThread.CurrentCulture = cultura;
+            Thread.CurrentThread.CurrentUICulture = cultura;
+
+            // Configurar Inyecci√≥n de Dependencias
             var services = new ServiceCollection();
             ConfigureServices(services);
             ServiceProvider = services.BuildServiceProvider();
 
-            // 1. REQUISITO C¡TEDRA: Autogenerar la base de datos si no existe al arrancar
-            using (var scope = ServiceProvider.CreateScope())
-            {
-                var dbContext = scope.ServiceProvider.GetRequiredService<RestoFlowDbContext>();
-                dbContext.Database.EnsureCreated();
-                dbContext.Database.ExecuteSqlRaw("IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Mesas') DBCC CHECKIDENT ('Mesas', RESEED, 10);");
-            }
-
-            // 2. Bucle de Login / Logout continuo
+            // La aplicaci√≥n de escritorio ya no accede a la base de datos: todo pasa por la WebAPI
+            // (que es la que crea la base si no existe). Bucle de Login / Logout continuo:
             while (true)
             {
                 using (var loginForm = ServiceProvider.GetRequiredService<LoginForm>())
                 {
-                    // Mostramos el Login como ventana modal
-                    var resultadoLogin = loginForm.ShowDialog();
-
-                    // Si cancelÛ o cerrÛ la ventanita de login sin autenticarse, salimos de la app
-                    if (resultadoLogin != DialogResult.OK)
+                    // Si cancel√≥ o cerr√≥ la ventanita de login sin autenticarse, salimos de la app
+                    if (loginForm.ShowDialog() != DialogResult.OK)
                     {
                         break;
                     }
                 }
 
-                // 3. Si el login fue exitoso, abrimos el MainForm
+                // Si el login fue exitoso, abrimos el MainForm
                 var mainForm = ServiceProvider.GetRequiredService<MainForm>();
                 System.Windows.Forms.Application.Run(mainForm);
 
-                // Si al cerrar MainForm no hay sesiÛn activa, el bucle vuelve a mostrar el LoginForm (Logout)
-                if (string.IsNullOrEmpty(SesionActual.Email))
+                // Si al cerrar MainForm no hay sesi√≥n activa, el bucle vuelve a mostrar el LoginForm (Logout)
+                if (!string.IsNullOrEmpty(SesionActual.Email))
                 {
-                    continue;
-                }
-                else
-                {
-                    break; // Se cerrÛ la app definitivamente
+                    break; // Se cerr√≥ la app definitivamente
                 }
             }
         }
 
         private static void ConfigureServices(ServiceCollection services)
         {
-            // Registrar DbContext (SQL Server)
-            services.AddDbContext<RestoFlowDbContext>(options =>
-                options.UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=RestoFlowDB_v3;Trusted_Connection=True;MultipleActiveResultSets=true"));
-
-            // --- REPOSITORIOS (Capa Data) ---
-            services.AddScoped<IMesaRepository, MesaRepository>();
-            services.AddScoped<IReservaRepository, ReservaRepository>();
-            services.AddScoped<IUsuarioRepository, UsuarioRepository>();
-            services.AddScoped<IProductoRepository, ProductoRepository>();
-            services.AddScoped<ICategoriaRepository, CategoriaRepository>();
-            services.AddScoped<IComandaRepository, ComandaRepository>();
-            services.AddScoped<IDetalleComandaRepository, DetalleComandaRepository>();
-
-            // --- SERVICIOS (Capa Application.Services) ---
-            services.AddScoped<IMesaService, MesaService>();
-            services.AddScoped<IReservaService, ReservaService>();
-            services.AddScoped<IUsuarioService, UsuarioService>();
-            services.AddScoped<IProductoService, ProductoService>();
-            services.AddScoped<ICategoriaService, CategoriaService>();
-            services.AddScoped<IDashboardService, DashboardService>();
-            services.AddScoped<IComandaServices, ComandaServices>();
-            services.AddScoped<IDetalleComandaServices, DetalleComandaServices>();
+            // --- CLIENTES DE LA API (HttpClient + JWT) ---
+            services.AddSingleton<AuthApiClient>();
+            services.AddSingleton<UsuarioApiClient>();
+            services.AddSingleton<MesaApiClient>();
+            services.AddSingleton<ReservaApiClient>();
+            services.AddSingleton<CategoriaApiClient>();
+            services.AddSingleton<ProductoApiClient>();
+            services.AddSingleton<ComandaApiClient>();
+            services.AddSingleton<DashboardApiClient>();
+            services.AddSingleton<ReporteApiClient>();
 
             // --- FORMULARIOS (Capa WinForms) ---
             services.AddTransient<LoginForm>();
@@ -117,6 +97,7 @@ namespace RestoFlow.WinForms
             services.AddTransient<ComandaForm>();
             services.AddTransient<ComandaEditForm>();
             services.AddTransient<CocinaForm>();
+            services.AddTransient<ReportesForm>();
         }
     }
 }

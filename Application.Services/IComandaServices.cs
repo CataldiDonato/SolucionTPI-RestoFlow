@@ -19,5 +19,9 @@ namespace Application.Services
         Task<bool> CerrarComandaAsync(int comandaId, int medioDePagoId);
         Task<IEnumerable<DetalleComandaDTO>> GetDetallesByComandaIdAsync(int comandaId);
         Task<IEnumerable<ComandaCocinaDTO>> GetComandasCocinaAsync();
+        Task<bool> ModificarCantidadAsync(int comandaId, int productoId, int cantidad);
+        Task<bool> QuitarProductoAsync(int comandaId, int productoId);
+        Task<bool> CancelarComandaAsync(int comandaId);
+        Task<IEnumerable<MedioDePagoDTO>> GetMediosDePagoAsync();
     }
 }

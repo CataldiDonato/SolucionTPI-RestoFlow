@@ -1,6 +1,10 @@
-﻿@page "/reservas"
+@page "/reservas"
 @using DTOs
+@using Microsoft.AspNetCore.Authorization
 @inject HttpClient Http
+@attribute [Authorize(Roles = "Administrador, Mozo")]
+
+<PageTitle>Reservas - RestoFlow</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3>Gestión de Reservas</h3>
@@ -17,13 +21,27 @@
     </div>
 }
 
+<div class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input class="form-control" placeholder="Buscar por cliente o teléfono..." @bind="filtroTexto" @bind:event="oninput" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" @bind="filtroEstado">
+            <option value="">Todos los estados</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Confirmada">Confirmada</option>
+            <option value="Cancelada">Cancelada</option>
+        </select>
+    </div>
+</div>
+
 @if (reservas == null)
 {
     <p><em>Cargando...</em></p>
 }
-else if (!reservas.Any())
+else if (!ReservasFiltradas.Any())
 {
-    <p>No hay reservas registradas.</p>
+    <p>No hay reservas que coincidan con la búsqueda.</p>
 }
 else
 {
@@ -41,27 +59,28 @@ else
             </tr>
         </thead>
         <tbody>
-            @foreach (var reserva in reservas)
+            @foreach (var reserva in ReservasFiltradas)
             {
                 <tr>
                     <td>@reserva.Id</td>
                     <td>@reserva.NombreCliente</td>
                     <td>@reserva.TelefonoCliente</td>
-                    <td>@reserva.Fecha.ToString("g")</td>
-                    <td>@reserva.MesaId</td>
+                    <td>@reserva.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@(reserva.MesaId > 0 ? reserva.MesaId.ToString() : "-")</td>
                     <td>@reserva.CantidadComensales</td>
                     <td>
-                        <span class="badge @(reserva.Estado == "Confirmada" ? "bg-success" : (reserva.Estado == "Cancelada" ? "bg-danger" : "bg-secondary"))">
+                        <span class="badge @(reserva.Estado == "Confirmada" ? "bg-success" : (reserva.Estado == "Cancelada" ? "bg-danger" : "bg-secondary"))"
+                              title="@reserva.MotivoCancelacion">
                             @reserva.Estado
                         </span>
                     </td>
-                    <td class="text-center">
-                        @if (reserva.Estado != "Cancelada")
+                    <td class="text-center text-nowrap">
+                        @if (reserva.Estado == "Pendiente")
                         {
-                            <button class="btn btn-outline-danger btn-sm" @onclick="() => CancelarReserva(reserva.Id)">
-                                Cancelar
-                            </button>
+                            <button class="btn btn-outline-success btn-sm me-1" @onclick="() => Confirmar(reserva)">Confirmar</button>
                         }
+                        <button class="btn btn-outline-primary btn-sm me-1" @onclick="() => AbrirModalEditar(reserva)">Editar</button>
+                        <button class="btn btn-outline-danger btn-sm" @onclick="() => EliminarReserva(reserva)">Eliminar</button>
                     </td>
                 </tr>
             }
@@ -69,48 +88,74 @@ else
     </table>
 }
 
-@* Modal para Crear Reserva *@
+@* Modal para Crear / Editar Reserva *@
 @if (mostrarModal)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Nueva Reserva</h5>
+                    <h5 class="modal-title">@(editando.Id == 0 ? "Nueva Reserva" : $"Editar Reserva #{editando.Id}")</h5>
                     <button type="button" class="btn-close" @onclick="CerrarModal"></button>
                 </div>
-                <EditForm Model="nuevaReserva" OnValidSubmit="GuardarReserva">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Nombre del Cliente:</label>
-                            <input class="form-control" @bind="nuevaReserva.NombreCliente" required />
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(errorModal))
+                    {
+                        <div class="alert alert-warning py-2">@errorModal</div>
+                    }
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del Cliente:</label>
+                        <input class="form-control" @bind="editando.NombreCliente" maxlength="100" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono:</label>
+                        <input class="form-control" @bind="editando.TelefonoCliente" maxlength="30" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha y Hora:</label>
+                        <input type="datetime-local" class="form-control" @bind="editando.Fecha" />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Comensales:</label>
+                            <input type="number" class="form-control" @bind="editando.CantidadComensales" min="1" max="20" />
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Teléfono:</label>
-                            <input class="form-control" @bind="nuevaReserva.TelefonoCliente" required />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Fecha y Hora:</label>
-                            <input type="datetime-local" class="form-control" @bind="nuevaReserva.Fecha" required />
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Mesa N°:</label>
-                                <input type="number" class="form-control" @bind="nuevaReserva.MesaId" min="1" required />
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Comensales:</label>
-                                <input type="number" class="form-control" @bind="nuevaReserva.CantidadComensales" min="1" required />
-                            </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Mesa:</label>
+                            <select class="form-select" @bind="editando.MesaId">
+                                <option value="0">-- Seleccionar --</option>
+                                @foreach (var mesa in mesas.Where(m => m.Capacidad >= editando.CantidadComensales || m.Id == editando.MesaId))
+                                {
+                                    <option value="@mesa.Id">Mesa @mesa.Id (@mesa.Capacidad personas)</option>
+                                }
+                            </select>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" @onclick="CerrarModal">Cerrar</button>
-                        <button type="submit" class="btn btn-primary" disabled="@guardando">
-                            @(guardando ? "Guardando..." : "Guardar Reserva")
-                        </button>
-                    </div>
-                </EditForm>
+                    @if (editando.Id != 0)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label">Estado:</label>
+                            <select class="form-select" @bind="editando.Estado">
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="Confirmada">Confirmada</option>
+                                <option value="Cancelada">Cancelada</option>
+                            </select>
+                        </div>
+                        @if (editando.Estado == "Cancelada")
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">Motivo de cancelación:</label>
+                                <input class="form-control" @bind="editando.MotivoCancelacion" maxlength="200" />
+                            </div>
+                        }
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" disabled="@guardando" @onclick="GuardarReserva">
+                        @(guardando ? "Guardando..." : "Guardar Reserva")
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -118,21 +163,40 @@ else
 
 @code {
     private List<ReservaDTO>? reservas;
-    private CrearReservaDTO nuevaReserva = new();
+    private List<MesaDTO> mesas = new();
+    private ReservaDTO editando = new();
     private bool mostrarModal = false;
     private bool guardando = false;
     private string? mensajeError;
+    private string? errorModal;
+    private string filtroTexto = "";
+    private string filtroEstado = "";
+
+    private IEnumerable<ReservaDTO> ReservasFiltradas =>
+        (reservas ?? new())
+            .Where(r => string.IsNullOrEmpty(filtroEstado) || r.Estado == filtroEstado)
+            .Where(r => string.IsNullOrWhiteSpace(filtroTexto)
+                     || r.NombreCliente.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase)
+                     || r.TelefonoCliente.Contains(filtroTexto))
+            .OrderBy(r => r.Fecha);
 
     protected override async Task OnInitializedAsync()
     {
         await CargarReservas();
+        try
+        {
+            mesas = await Http.GetFromJsonAsync<List<MesaDTO>>("api/mesas") ?? new();
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al obtener las mesas: {ex.Message}";
+        }
     }
 
     private async Task CargarReservas()
     {
         try
         {
-            mensajeError = null;
             reservas = await Http.GetFromJsonAsync<List<ReservaDTO>>("api/reservas");
         }
         catch (Exception ex)
@@ -143,26 +207,76 @@ else
 
     private void AbrirModalNuevo()
     {
-        nuevaReserva = new CrearReservaDTO
+        editando = new ReservaDTO
         {
-            Fecha = DateTime.Now.AddHours(2)
+            Fecha = DateTime.Today.AddDays(1).AddHours(21),
+            CantidadComensales = 2,
+            Estado = "Pendiente"
         };
+        errorModal = null;
         mostrarModal = true;
     }
 
-    private void CerrarModal()
+    private void AbrirModalEditar(ReservaDTO reserva)
     {
-        mostrarModal = false;
+        // Copia para no modificar la fila hasta guardar
+        editando = new ReservaDTO
+        {
+            Id = reserva.Id,
+            Fecha = reserva.Fecha,
+            NombreCliente = reserva.NombreCliente,
+            TelefonoCliente = reserva.TelefonoCliente,
+            Estado = reserva.Estado,
+            CantidadComensales = reserva.CantidadComensales,
+            MesaId = reserva.MesaId,
+            MotivoCancelacion = reserva.MotivoCancelacion
+        };
+        errorModal = null;
+        mostrarModal = true;
+    }
+
+    private void CerrarModal() => mostrarModal = false;
+
+    // Validaciones de UI (la API vuelve a validar las reglas de negocio)
+    private string? Validar()
+    {
+        if (string.IsNullOrWhiteSpace(editando.NombreCliente)) return "El nombre del cliente es obligatorio.";
+        if (string.IsNullOrWhiteSpace(editando.TelefonoCliente)) return "El teléfono es obligatorio.";
+        if (editando.CantidadComensales < 1) return "La cantidad de comensales debe ser al menos 1.";
+        if (editando.MesaId <= 0) return "Seleccioná una mesa.";
+        var mesa = mesas.FirstOrDefault(m => m.Id == editando.MesaId);
+        if (mesa != null && mesa.Capacidad < editando.CantidadComensales)
+            return $"La mesa {mesa.Id} es para {mesa.Capacidad} personas.";
+        if (editando.Id == 0 && editando.Fecha < DateTime.Now) return "La fecha de la reserva no puede estar en el pasado.";
+        if (editando.Estado == "Cancelada" && string.IsNullOrWhiteSpace(editando.MotivoCancelacion))
+            return "Indicá el motivo de la cancelación.";
+        return null;
     }
 
     private async Task GuardarReserva()
     {
+        errorModal = Validar();
+        if (errorModal != null) return;
+
         try
         {
             guardando = true;
-            mensajeError = null;
-
-            var response = await Http.PostAsJsonAsync("api/reservas", nuevaReserva);
+            HttpResponseMessage response;
+            if (editando.Id == 0)
+            {
+                response = await Http.PostAsJsonAsync("api/reservas", new CrearReservaDTO
+                {
+                    Fecha = editando.Fecha,
+                    NombreCliente = editando.NombreCliente.Trim(),
+                    TelefonoCliente = editando.TelefonoCliente.Trim(),
+                    MesaId = editando.MesaId,
+                    CantidadComensales = editando.CantidadComensales
+                });
+            }
+            else
+            {
+                response = await Http.PutAsJsonAsync($"api/reservas/{editando.Id}", editando);
+            }
 
             if (response.IsSuccessStatusCode)
             {
@@ -171,13 +285,12 @@ else
             }
             else
             {
-                var errorMsg = await response.Content.ReadAsStringAsync();
-                mensajeError = $"No se pudo crear la reserva: {errorMsg}";
+                errorModal = await response.LeerErrorAsync("No se pudo guardar la reserva.");
             }
         }
         catch (Exception ex)
         {
-            mensajeError = $"Error de comunicación: {ex.Message}";
+            errorModal = $"Error de comunicación: {ex.Message}";
         }
         finally
         {
@@ -185,25 +298,34 @@ else
         }
     }
 
-    private async Task CancelarReserva(int id)
+    private async Task Confirmar(ReservaDTO reserva)
+    {
+        mensajeError = null;
+        var dto = new ReservaDTO
+        {
+            Id = reserva.Id, Fecha = reserva.Fecha, NombreCliente = reserva.NombreCliente, TelefonoCliente = reserva.TelefonoCliente,
+            CantidadComensales = reserva.CantidadComensales, MesaId = reserva.MesaId, Estado = "Confirmada"
+        };
+        var response = await Http.PutAsJsonAsync($"api/reservas/{reserva.Id}", dto);
+        if (response.IsSuccessStatusCode) await CargarReservas();
+        else mensajeError = await response.LeerErrorAsync("No se pudo confirmar la reserva.");
+    }
+
+    private async Task EliminarReserva(ReservaDTO reserva)
     {
         try
         {
             mensajeError = null;
-            var response = await Http.DeleteAsync($"api/reservas/{id}");
+            var response = await Http.DeleteAsync($"api/reservas/{reserva.Id}");
 
             if (response.IsSuccessStatusCode)
-            {
                 await CargarReservas();
-            }
             else
-            {
-                mensajeError = "No se pudo cancelar la reserva.";
-            }
+                mensajeError = await response.LeerErrorAsync("No se pudo eliminar la reserva.");
         }
         catch (Exception ex)
         {
-            mensajeError = $"Error al cancelar: {ex.Message}";
+            mensajeError = $"Error al eliminar: {ex.Message}";
         }
     }
 }

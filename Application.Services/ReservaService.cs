@@ -78,7 +78,10 @@ namespace Application.Services
         public async Task<ReservaDTO> CreateAsync(CrearReservaDTO dto)
         {
             var mesa = await _mesaRepository.GetByIdAsync(dto.MesaId);
-            if (mesa == null) throw new Exception("La mesa seleccionada no existe.");
+            if (mesa == null) throw new ArgumentException("La mesa seleccionada no existe.");
+            if (dto.Fecha < DateTime.Now.AddMinutes(-5))
+                throw new ArgumentException("La fecha de la reserva no puede estar en el pasado.");
+            ValidarComensales(dto.CantidadComensales, mesa);
 
             var nuevaReserva = new Reserva(dto.Fecha, dto.NombreCliente, dto.TelefonoCliente);
 
@@ -112,19 +115,28 @@ namespace Application.Services
             var existente = await _reservaRepository.GetByIdAsync(id);
             if (existente == null) return false;
 
+            var mesaElegida = await _mesaRepository.GetByIdAsync(dto.MesaId);
+            if (mesaElegida == null) throw new ArgumentException("La mesa seleccionada no existe.");
+            ValidarComensales(dto.CantidadComensales, mesaElegida);
+
             existente.fecha(dto.Fecha);
             existente.nombreCliente(dto.NombreCliente);
             existente.telefonoCliente(dto.TelefonoCliente);
             existente.cantidadComensales(dto.CantidadComensales); // actualizamos la cantidad de comensales
 
 
-            if (dto.Estado == "Cancelada")
+            // Solo se dispara la transición si el estado cambió (si no, el dominio avisa "ya está confirmada")
+            if (dto.Estado == "Cancelada" && existente.Estado != EstadoReserva.Cancelada)
             {
                 existente.Cancelar(dto.MotivoCancelacion ?? string.Empty);
             }
-            else if (dto.Estado == "Confirmada")
+            else if (dto.Estado == "Confirmada" && existente.Estado != EstadoReserva.Confirmada)
             {
                 existente.Confirmar();
+            }
+            else if (dto.Estado == "Pendiente" && existente.Estado != EstadoReserva.Pendiente)
+            {
+                existente.estado(EstadoReserva.Pendiente);
             }
 
             // Actualizar la mesa si cambió
@@ -132,11 +144,7 @@ namespace Application.Services
             if (mesaAsociadaActual == null || mesaAsociadaActual.Id != dto.MesaId)
             {
                 existente.Mesas.Clear();
-                var nuevaMesa = await _mesaRepository.GetByIdAsync(dto.MesaId);
-                if (nuevaMesa != null)
-                {
-                    existente.Mesas.Add(nuevaMesa);
-                }
+                existente.Mesas.Add(mesaElegida);
             }
 
 
@@ -146,6 +154,14 @@ namespace Application.Services
         public async Task<bool> DeleteAsync(int id)
         {
             return await _reservaRepository.DeleteAsync(id);
+        }
+    
+        private static void ValidarComensales(int comensales, Mesa mesa)
+        {
+            if (comensales < 1)
+                throw new ArgumentException("La cantidad de comensales debe ser al menos 1.");
+            if (comensales > mesa.Capacidad)
+                throw new InvalidOperationException($"La mesa {mesa.Id} tiene capacidad para {mesa.Capacidad} personas y la reserva es para {comensales}.");
         }
     }
 }

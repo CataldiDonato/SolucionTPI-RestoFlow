@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using DTOs;
 using System;
 using System.Threading.Tasks;
@@ -8,7 +8,7 @@ namespace RestoFlow.WinForms
 {
     public partial class MesaEditForm : Form
     {
-        private readonly IMesaService _mesaService;
+        private readonly MesaApiClient _mesaService;
         public int? MesaId { get; set; }
 
         private NumericUpDown numCapacidad;
@@ -16,7 +16,7 @@ namespace RestoFlow.WinForms
         private Button btnGuardar;
         private Button btnCancelar;
 
-        public MesaEditForm(IMesaService mesaService)
+        public MesaEditForm(MesaApiClient mesaService)
         {
             InitializeComponentCustom();
             _mesaService = mesaService;
@@ -34,7 +34,7 @@ namespace RestoFlow.WinForms
             this.MinimizeBox = false;
 
             lblCapacidad = new Label { Text = "Capacidad (Comensales):", Top = 25, Left = 25, Width = 180 };
-            numCapacidad = new NumericUpDown { Top = 50, Left = 25, Width = 120, Minimum = 1, Maximum = 50, Value = 4 };
+            numCapacidad = new NumericUpDown { Top = 50, Left = 25, Width = 120, Minimum = 1, Maximum = 20, Value = 4 };
 
             btnGuardar = new Button { Text = "Guardar", Top = 100, Left = 60, Width = 95, Height = 35 };
             btnCancelar = new Button { Text = "Cancelar", Top = 100, Left = 165, Width = 95, Height = 35, DialogResult = DialogResult.Cancel };

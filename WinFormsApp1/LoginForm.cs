@@ -1,19 +1,19 @@
-using Application.Services;
+using API.Clients;
 using DTOs;
-using Microsoft.Data.SqlClient;
 using RestoFlow.WinForms;
 
 namespace WinFormsApp1
 {
     public partial class LoginForm : Form
     {
-        private readonly IUsuarioService _usuarioService;
+        private readonly AuthApiClient _authClient;
 
-        // Ya NO inyectamos MainForm acá; cada formulario cumple una sola responsabilidad [1]
-        public LoginForm(IUsuarioService usuarioService)
+        // Ya NO inyectamos MainForm acá; cada formulario cumple una sola responsabilidad
+        public LoginForm(AuthApiClient authClient)
         {
             InitializeComponent();
-            _usuarioService = usuarioService;
+            _authClient = authClient;
+            this.AcceptButton = btnLogin; // Enter = Ingresar
         }
 
         private async void btnLogin_Click_1(object sender, EventArgs e)
@@ -36,17 +36,17 @@ namespace WinFormsApp1
                     Contrasenia = txtPassword.Text
                 };
 
-                var usuarioLogueado = await _usuarioService.LoginAsync(request);
+                // La API valida las credenciales y devuelve un token JWT (queda guardado en ApiClient)
+                var respuesta = await _authClient.LoginAsync(request);
 
-                if (usuarioLogueado != null)
+                if (respuesta?.Usuario != null)
                 {
-                    // 1. Guardamos la sesión activa global para saber quién opera el sistema [1]
-                    SesionActual.UsuarioId = usuarioLogueado.Id;
-                    SesionActual.Nombre = usuarioLogueado.Nombre;
-                    SesionActual.Email = usuarioLogueado.Email;
-                    SesionActual.Rol = usuarioLogueado.Rol; // Ej: "Administrador", "Mozo", "Cocinero"
+                    // Guardamos la sesión activa global para saber quién opera el sistema
+                    SesionActual.UsuarioId = respuesta.Usuario.Id;
+                    SesionActual.Nombre = respuesta.Usuario.Nombre;
+                    SesionActual.Email = respuesta.Usuario.Email;
+                    SesionActual.Rol = respuesta.Usuario.Rol; // Ej: "Administrador", "Mozo", "Cocinero"
 
-                    // 2. Marcamos éxito y cerramos la ventanita modal de login
                     this.DialogResult = DialogResult.OK;
                     this.Close();
                 }
@@ -57,7 +57,7 @@ namespace WinFormsApp1
             }
             catch (Exception ex)
             {
-                lblError.Text = $"Error de conexión con la base de datos: {ex.Message}";
+                lblError.Text = ex.Message;
             }
             finally
             {

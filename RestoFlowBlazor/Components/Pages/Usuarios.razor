@@ -200,14 +200,14 @@
                     await CargarUsuarios();
                     mostrandoFormulario = false;
                 }
-                else mensajeError = "Error al actualizar el usuario.";
+                else mensajeError = await response.LeerErrorAsync("Error al actualizar el usuario.");
             }
             else
             {
                 // Alta (POST) - Acá necesitamos armar el DTO de creación que tiene contraseña
-                if (string.IsNullOrWhiteSpace(passwordNueva))
+                if (string.IsNullOrWhiteSpace(passwordNueva) || passwordNueva.Length < 6)
                 {
-                    mensajeError = "La contraseña es obligatoria.";
+                    mensajeError = "La contraseña debe tener al menos 6 caracteres.";
                     return;
                 }
 
@@ -225,7 +225,7 @@
                     await CargarUsuarios();
                     mostrandoFormulario = false;
                 }
-                else mensajeError = "Error al crear el usuario.";
+                else mensajeError = await response.LeerErrorAsync("Error al crear el usuario.");
             }
         }
         catch (Exception ex)
@@ -244,7 +244,7 @@
             {
                 await CargarUsuarios();
             }
-            else mensajeError = "No se pudo eliminar el usuario.";
+            else mensajeError = await response.LeerErrorAsync("No se pudo eliminar el usuario.");
         }
         catch (Exception ex)
         {

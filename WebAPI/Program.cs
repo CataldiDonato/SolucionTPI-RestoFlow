@@ -65,6 +65,11 @@ builder.Services.AddScoped<ICategoriaService, CategoriaService>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<IComandaServices, ComandaServices>(); // -- agregado
 builder.Services.AddScoped<IDetalleComandaServices, DetalleComandaServices>(); // -- agregado
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+// Reportes: repositorio con ADO.NET (SqlConnection/SqlCommand) + servicio
+builder.Services.AddScoped<IReporteRepository, ReporteRepository>();
+builder.Services.AddScoped<IReporteService, ReporteService>();
 
 
 var jwtKey = builder.Configuration["Jwt:Key"];
@@ -115,9 +120,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseHttpsRedirection();
+app.UseManejoDeErrores(); // validaciones de negocio -> 400 con el mensaje
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseHttpsRedirection();
 
 // 3. Mapeo de sus rutas (endpoints) de negocio
 app.MapMesaEndpoints();
@@ -126,6 +132,8 @@ app.MapAuthEndpoints(); // Para que aparesca el endpoint de login en Swagger
 app.MapUsuarioEndpoints();
 app.MapCategoriaEndpoints();
 app.MapProductoEndpoints();
-app.MapComandaEndpoints(); // agregadop
+app.MapComandaEndpoints();
+app.MapReporteEndpoints();
+app.MapDashboardEndpoints();
 
 app.Run();

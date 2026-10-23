@@ -15,5 +15,7 @@ namespace Data
         Task<bool> DeleteAsync(int id);
 
         Task<PrecioProducto> GetPrecioActual(Producto producto);
+        Task<bool> TieneVentasAsync(int id);
+        Task<bool> ExisteEnCategoriaAsync(int categoriaId);
     }
 }

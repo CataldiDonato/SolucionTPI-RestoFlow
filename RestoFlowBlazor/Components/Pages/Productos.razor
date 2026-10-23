@@ -305,7 +305,7 @@
                 await CargarProductos();
                 mostrandoFormulario = false;
             }
-            else mensajeError = "No se pudo guardar el producto.";
+            else mensajeError = await response.LeerErrorAsync("No se pudo guardar el producto.");
         }
         catch (Exception ex)
         {
@@ -325,7 +325,7 @@
             if (response.IsSuccessStatusCode)
                 await CargarProductos();
             else
-                mensajeError = "No se pudo eliminar el producto (puede estar usado en una comanda).";
+                mensajeError = await response.LeerErrorAsync("No se pudo eliminar el producto.");
         }
         catch (Exception ex)
         {

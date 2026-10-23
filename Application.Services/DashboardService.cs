@@ -32,9 +32,6 @@ namespace Application.Services
             // Buscamos comandas activas (que no estén pagadas ni canceladas)
             var comandasActivas = await _context.Comandas
                 .Include(c => c.Mesa)
-                .Include(c => c.DetallesComandas)
-                    .ThenInclude(d => d.Producto)
-                        .ThenInclude(p => p.Precios)
                 .Where(c => c.Estado != EstadoComanda.Pagada && c.Estado != EstadoComanda.Cancelada)
                 .ToListAsync();
 
@@ -42,45 +39,27 @@ namespace Application.Services
             resumen.MesasOcupadas = idsMesasOcupadas.Count;
             resumen.MesasLibres = Math.Max(0, resumen.MesasTotales - resumen.MesasOcupadas);
 
-            // 2. Grilla Rápida: Mesas Activas
+            // 2. Grilla Rápida: Mesas Activas (el total se mantiene actualizado en cada comanda)
             foreach (var comanda in comandasActivas)
             {
-                decimal totalComanda = 0;
-                if (comanda.DetallesComandas != null)
-                {
-                    totalComanda = comanda.DetallesComandas.Sum(d =>
-                    {
-                        var precio = d.Producto?.Precios?.OrderByDescending(p => p.FechaDesde).FirstOrDefault()?.Precio ?? 0;
-                        return precio * d.Cantidad;
-                    });
-                }
-
                 resumen.MesasActivas.Add(new MesaActivaDTO
                 {
                     MesaNumero = comanda.MesaId,
                     Capacidad = comanda.Mesa?.Capacidad ?? 0,
                     EstadoComanda = comanda.Estado.ToString(),
-                    TotalActual = totalComanda
+                    TotalActual = comanda.Total
                 });
             }
 
-            // 3. Ventas del Día: Suma de comandas cerradas durante la fecha de hoy
-            var comandasCobradasHoy = await _context.Comandas
-                .Include(c => c.DetallesComandas)
-                    .ThenInclude(d => d.Producto)
-                        .ThenInclude(p => p.Precios)
+            // 3. Ventas del Día: Suma de comandas cobradas durante la fecha de hoy
+            resumen.VentasDelDia = await _context.Comandas
                 .Where(c => c.Estado == EstadoComanda.Pagada && c.Fecha.Date == hoy)
-                .ToListAsync();
-
-            resumen.VentasDelDia = comandasCobradasHoy.SelectMany(c => c.DetallesComandas).Sum(d =>
-            {
-                var precio = d.Producto?.Precios?.OrderByDescending(p => p.FechaDesde).FirstOrDefault()?.Precio ?? 0;
-                return precio * d.Cantidad;
-            });
+                .SumAsync(c => c.Total);
 
             // 4. Pedidos en Cocina: Detalles o comandas en preparación
             resumen.PedidosEnCocina = await _context.DetallesComandas
-                .CountAsync(d => d.Estado == EstadoDetalleComanda.En_Preparacion || d.Estado == EstadoDetalleComanda.Pendiente);
+                .CountAsync(d => d.Comanda.Estado == EstadoComanda.Abierta
+                    && (d.Estado == EstadoDetalleComanda.En_Preparacion || d.Estado == EstadoDetalleComanda.Pendiente));
 
             // 5. Grilla Rápida: Reservas del Día
             var reservasHoy = await _context.Reservas

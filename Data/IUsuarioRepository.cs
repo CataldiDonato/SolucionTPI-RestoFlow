@@ -10,5 +10,6 @@ namespace Data
         Task<bool> UpdateAsync(Usuario reserva);
         Task<bool> DeleteAsync(int id);
         Task<Usuario?> GetByEmailAsync(string email);
+        Task<bool> TieneMovimientosAsync(int id);
     }
 }

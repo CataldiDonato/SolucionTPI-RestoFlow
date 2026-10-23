@@ -33,12 +33,27 @@ namespace Application.Services
             return MapToDTO(p);
         }
 
+        // Reglas de negocio comunes al alta y a la modificación
+        private static TipoProducto Validar(string nombre, string tipo, int categoriaId, decimal precio)
+        {
+            if (string.IsNullOrWhiteSpace(nombre))
+                throw new ArgumentException("El nombre del producto es obligatorio.");
+            if (nombre.Trim().Length > 100)
+                throw new ArgumentException("El nombre del producto no puede superar los 100 caracteres.");
+            if (categoriaId <= 0)
+                throw new ArgumentException("Debe seleccionar una categoría.");
+            if (precio <= 0)
+                throw new ArgumentException("El precio debe ser mayor a 0.");
+            if (!Enum.TryParse<TipoProducto>(tipo, true, out var tipoEnum) || !Enum.IsDefined(tipoEnum))
+                throw new ArgumentException("El tipo de producto debe ser 'Plato' o 'Bebida'.");
+            return tipoEnum;
+        }
+
         public async Task<ProductoDTO> CreateAsync(CrearProductoDTO dto)
         {
-            if (!Enum.TryParse<TipoProducto>(dto.Tipo, true, out var tipoEnum))
-            {
-                tipoEnum = TipoProducto.Plato; // Por defecto
-            }
+            // El alta puede venir con PrecioInicial o con PrecioActual
+            if (dto.PrecioInicial <= 0) dto.PrecioInicial = dto.PrecioActual;
+            var tipoEnum = Validar(dto.Nombre, dto.Tipo, dto.CategoriaId, dto.PrecioInicial);
 
             var nuevoProducto = new Producto
             {
@@ -58,10 +73,7 @@ namespace Application.Services
 
         public async Task<bool> UpdateAsync(int id, ProductoDTO dto)
         {
-            if (!Enum.TryParse<TipoProducto>(dto.Tipo, true, out var tipoEnum))
-            {
-                tipoEnum = TipoProducto.Plato;
-            }
+            var tipoEnum = Validar(dto.Nombre, dto.Tipo, dto.CategoriaId, dto.PrecioActual);
 
             var producto = new Producto
             {
@@ -90,11 +102,17 @@ namespace Application.Services
 
         public async Task<bool> UpdatePriceAsync(int id, decimal nuevoPrecio)
         {
+            if (nuevoPrecio <= 0)
+                throw new ArgumentException("El precio debe ser mayor a 0.");
+
             return await _productoRepository.UpdatePriceAsync(id, nuevoPrecio);
         }
 
         public async Task<bool> DeleteAsync(int id)
         {
+            if (await _productoRepository.TieneVentasAsync(id))
+                throw new InvalidOperationException("No se puede eliminar el producto porque ya figura en comandas (se perdería el historial de ventas).");
+
             return await _productoRepository.DeleteAsync(id);
         }
 

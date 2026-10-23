@@ -35,6 +35,8 @@
             menuComandas = new Button();
             menuCocina = new Button();
             menuDashboard = new Button();
+            menuReportes = new Button();
+            lblBienvenida = new Label();
             btnCerrarSesion = new Button();
             SuspendLayout();
             // 
@@ -109,6 +111,25 @@
             menuDashboard.UseVisualStyleBackColor = true;
             menuDashboard.Click += menuDashboard_Click;
             // 
+            // menuReportes
+            // 
+            menuReportes.Location = new Point(765, 40);
+            menuReportes.Name = "menuReportes";
+            menuReportes.Size = new Size(100, 32);
+            menuReportes.TabIndex = 8;
+            menuReportes.Text = "Reportes";
+            menuReportes.UseVisualStyleBackColor = true;
+            menuReportes.Click += menuReportes_Click;
+            // 
+            // lblBienvenida
+            // 
+            lblBienvenida.Font = new Font("Segoe UI", 14F);
+            lblBienvenida.Location = new Point(20, 140);
+            lblBienvenida.Name = "lblBienvenida";
+            lblBienvenida.Size = new Size(860, 160);
+            lblBienvenida.TabIndex = 9;
+            lblBienvenida.TextAlign = ContentAlignment.MiddleCenter;
+            // 
             // btnCerrarSesion
             // 
             btnCerrarSesion.Location = new Point(20, 395);
@@ -123,7 +144,9 @@
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(900, 450);
+            Controls.Add(lblBienvenida);
+            Controls.Add(menuReportes);
             Controls.Add(btnCerrarSesion);
             Controls.Add(menuDashboard);
             Controls.Add(menuCocina);
@@ -148,5 +171,7 @@
         private Button menuCocina;
         private Button menuDashboard;
         private Button btnCerrarSesion;
+        private Button menuReportes;
+        private Label lblBienvenida;
     }
 }

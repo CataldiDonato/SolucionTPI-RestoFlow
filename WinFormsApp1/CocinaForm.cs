@@ -1,4 +1,4 @@
-﻿using Application.Services;
+using API.Clients;
 using Domain.Model;
 using DTOs;
 using System;
@@ -11,18 +11,27 @@ namespace RestoFlow.WinForms
 {
     public partial class CocinaForm : Form
     {
-        private readonly IDetalleComandaServices _detalleComandaService;
+        private readonly ComandaApiClient _comandaClient;
 
-        public CocinaForm(IDetalleComandaServices detalleComandaService)
+        // Fila que se muestra en el monitor de cocina (un plato de una comanda abierta)
+        private class PlatoCocina
+        {
+            public int IdComanda { get; set; }
+            public int IdProducto { get; set; }
+            public int Mesa { get; set; }
+            public DateTime Hora { get; set; }
+            public string Producto { get; set; } = string.Empty;
+            public int Cantidad { get; set; }
+            public EstadoDetalleComanda Estado { get; set; }
+        }
+
+        public CocinaForm(ComandaApiClient comandaClient)
         {
             InitializeComponent();
-            _detalleComandaService = detalleComandaService;
+            _comandaClient = comandaClient;
 
-            // Aseguramos eventos y botones por código
             this.Load += CocinaForm_Load;
             this.FormClosing += CocinaForm_FormClosing;
-
-          
 
             // Evento para pintar las filas según el estado
             dgvCocina.CellFormatting += DgvCocina_CellFormatting;
@@ -45,7 +54,7 @@ namespace RestoFlow.WinForms
 
         private async void tmrActualizar_Tick(object? sender, EventArgs e)
         {
-            await CargarPlatosCocinaAsync();
+            await CargarPlatosCocinaAsync(silencioso: true);
         }
 
         private async void btnRefrescar_Click(object? sender, EventArgs e)
@@ -53,102 +62,93 @@ namespace RestoFlow.WinForms
             await CargarPlatosCocinaAsync();
         }
 
-        private async Task CargarPlatosCocinaAsync()
+        private async Task CargarPlatosCocinaAsync(bool silencioso = false)
         {
             try
             {
-                var todosLosDetalles = await _detalleComandaService.GetAllAsync();
+                var comandas = await _comandaClient.GetComandasCocinaAsync();
 
                 // Mostramos únicamente los platos que están Pendientes o En Preparación
-                var pedidosCocina = todosLosDetalles
-                    .Where(d => d.Estado == EstadoDetalleComanda.Pendiente || d.Estado == EstadoDetalleComanda.En_Preparacion)
+                var pedidosCocina = comandas
+                    .SelectMany(c => c.Detalles.Select(d => new PlatoCocina
+                    {
+                        IdComanda = c.Id,
+                        IdProducto = d.IdProducto,
+                        Mesa = c.IdMesa,
+                        Hora = c.Fecha,
+                        Producto = d.ProductoNombre,
+                        Cantidad = d.Cantidad,
+                        Estado = d.Estado
+                    }))
+                    .Where(p => p.Estado == EstadoDetalleComanda.Pendiente || p.Estado == EstadoDetalleComanda.En_Preparacion)
+                    .OrderBy(p => p.Hora)
                     .ToList();
 
                 dgvCocina.DataSource = null;
                 dgvCocina.DataSource = pedidosCocina;
+                GridHelper.Configurar(dgvCocina,
+                    ("IdComanda", "Comanda", null),
+                    ("Mesa", "Mesa", null),
+                    ("Hora", "Hora", "HH:mm"),
+                    ("Producto", "Plato", null),
+                    ("Cantidad", "Cant.", null),
+                    ("Estado", "Estado", null));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Silencioso en auto-refresco para evitar alertas constantes si se pierde conexión
+                if (!silencioso)
+                    MessageBox.Show($"Error al cargar los pedidos: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        // 👨‍🍳 TOMAR PEDIDO (Pasa a En Preparación)
-        // 👨‍🍳 TOMAR PEDIDO (Pasa a En Preparación)
-        private async void btnPreparar_Click(object? sender, EventArgs e)
+        private async Task CambiarEstadoAsync(Button boton, EstadoDetalleComanda nuevoEstado, string? mensajeOk)
         {
-            if (dgvCocina.CurrentRow?.DataBoundItem is not DetalleComandaDTO item)
+            if (dgvCocina.CurrentRow?.DataBoundItem is not PlatoCocina item)
             {
                 MessageBox.Show("Por favor, seleccione un plato de la lista.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            btnPreparar.Enabled = false; // Bloquea el botón un segundo para evitar doble clic
-            int cocineroId = SesionActual.UsuarioId > 0 ? SesionActual.UsuarioId : 1;
-
+            boton.Enabled = false; // evita el doble clic
             try
             {
-                var actualizado = await _detalleComandaService.CambiarEstadoPlatoAsync(
-                    item.IdComanda,
-                    item.IdProducto,
-                    EstadoDetalleComanda.En_Preparacion,
-                    cocineroId);
-
+                // El cocinero se toma del token en la API
+                var actualizado = await _comandaClient.CambiarEstadoPlatoAsync(item.IdComanda, item.IdProducto, nuevoEstado);
                 if (actualizado)
                 {
+                    if (mensajeOk != null)
+                        MessageBox.Show(mensajeOk, "Cocina", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     await CargarPlatosCocinaAsync();
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error al actualizar plato: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Error al actualizar el plato: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
-                btnPreparar.Enabled = true; // Vuelve a habilitar
+                boton.Enabled = true;
             }
+        }
+
+        // 👨‍🍳 TOMAR PEDIDO (Pasa a En Preparación)
+        private async void btnPreparar_Click(object? sender, EventArgs e)
+        {
+            await CambiarEstadoAsync(btnPreparar, EstadoDetalleComanda.En_Preparacion, null);
         }
 
         // ✅ FINALIZAR PEDIDO (Pasa a Finalizada y sale del monitor)
         private async void btnListo_Click(object? sender, EventArgs e)
         {
-            if (dgvCocina.CurrentRow?.DataBoundItem is not DetalleComandaDTO item)
-            {
-                MessageBox.Show("Por favor, seleccione un plato de la lista.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            btnListo.Enabled = false; // Bloquea el botón un segundo para evitar doble clic
-            int cocineroId = SesionActual.UsuarioId > 0 ? SesionActual.UsuarioId : 1;
-
-            try
-            {
-                var actualizado = await _detalleComandaService.CambiarEstadoPlatoAsync(
-                    item.IdComanda,
-                    item.IdProducto,
-                    EstadoDetalleComanda.Finalizada,
-                    cocineroId);
-
-                if (actualizado)
-                {
-                    MessageBox.Show("¡Plato marcado como LISTO para servir!", "Cocina", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    await CargarPlatosCocinaAsync();
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al finalizar plato: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                btnListo.Enabled = true; // Vuelve a habilitar
-            }
+            await CambiarEstadoAsync(btnListo, EstadoDetalleComanda.Finalizada, "¡Plato marcado como LISTO para servir!");
         }
 
         // 🎨 Pintar filas dinámicamente según el estado
         private void DgvCocina_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (dgvCocina.Rows[e.RowIndex].DataBoundItem is DetalleComandaDTO item)
+            if (e.RowIndex < 0) return;
+            if (dgvCocina.Rows[e.RowIndex].DataBoundItem is PlatoCocina item)
             {
                 if (item.Estado == EstadoDetalleComanda.En_Preparacion)
                 {

@@ -9,7 +9,9 @@ namespace DTOs
         public int Cantidad { get; set; }
         public decimal SubTotal { get; set; }
         public EstadoDetalleComanda Estado { get; set; } 
-        public int? IdCocinero { get; set; }             
+        public int? IdCocinero { get; set; }
+        public string ProductoNombre { get; set; } = string.Empty;
+        public decimal PrecioUnitario => Cantidad > 0 ? SubTotal / Cantidad : 0;
     }
 
     public class CrearDetallesComandaDTO

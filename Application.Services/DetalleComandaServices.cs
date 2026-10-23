@@ -59,7 +59,7 @@ namespace Application.Services
 
             //Buscamos el producto para obtener su precio actual
             var producto = await _productoServices.GetByIdAsync(dto.IdProducto);
-            if (producto == null) throw new Exception("El producto no existe.");
+            if (producto == null) throw new ArgumentException("El producto no existe.");
 
             // (Nota: Si tu DTO usa otro nombre como 'Precio' en vez de 'PrecioActual', cambialo acá)
             decimal precioUnitario = producto.PrecioActual;
@@ -85,7 +85,9 @@ namespace Application.Services
             {
                 // Si ya existe el producto en esa comanda, suma la cantidad y recalculamos el SubTotal
                 existe.Cantidad += dto.Cantidad;
-                existe.SubTotal = existe.Cantidad * precioUnitario; 
+                existe.SubTotal = existe.Cantidad * precioUnitario;
+                // Si la cocina ya lo había terminado, vuelve a pendiente para que preparen lo nuevo
+                existe.Estado = EstadoDetalleComanda.Pendiente;
 
                 return await _detalleComandaRepository.UpdateAsync(existe);
             }
@@ -154,7 +156,7 @@ namespace Application.Services
             {
                 // Buscamos el producto mediante el servicio para obtener el precio real
                 var producto = await _productoServices.GetByIdAsync(productoId);
-                if (producto == null) throw new Exception("El producto no existe.");
+                if (producto == null) throw new ArgumentException("El producto no existe.");
 
                 decimal precioUnitario = producto.PrecioActual;
 

@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Application.Services;
+using API.Clients;
 using DTOs;
 using System;
 using System.Linq;
@@ -10,10 +10,10 @@ namespace RestoFlow.WinForms
 {
     public partial class ReservaForm : Form
     {
-        private readonly IReservaService _reservaService;
+        private readonly ReservaApiClient _reservaService;
         private readonly IServiceProvider _serviceProvider;
 
-        public ReservaForm(IReservaService reservaService, IServiceProvider serviceProvider)
+        public ReservaForm(ReservaApiClient reservaService, IServiceProvider serviceProvider)
         {
             InitializeComponent(); // Corre mediante el estándar corregido del diseñador
             _reservaService = reservaService;

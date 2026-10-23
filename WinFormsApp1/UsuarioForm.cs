@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using DTOs;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,10 +7,10 @@ namespace RestoFlow.WinForms
 {
     public partial class UsuarioForm : Form
     {
-        private readonly IUsuarioService _usuarioService;
+        private readonly UsuarioApiClient _usuarioService;
         private readonly IServiceProvider _serviceProvider;
 
-        public UsuarioForm(IUsuarioService usuarioService, IServiceProvider serviceProvider)
+        public UsuarioForm(UsuarioApiClient usuarioService, IServiceProvider serviceProvider)
         {
             InitializeComponent();
             _usuarioService = usuarioService;

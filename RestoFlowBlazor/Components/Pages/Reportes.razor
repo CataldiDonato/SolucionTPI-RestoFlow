@@ -1,0 +1,178 @@
+@page "/reportes"
+@using DTOs
+@using Microsoft.AspNetCore.Authorization
+@inject HttpClient Http
+@inject IJSRuntime JS
+@attribute [Authorize(Roles = "Administrador")]
+
+<PageTitle>Reportes - RestoFlow</PageTitle>
+
+@* Reportes del administrador: los datos los calcula la API con ADO.NET y los gráficos se dibujan con Chart.js *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Reportes de Ventas</h3>
+    <button class="btn btn-outline-secondary d-print-none" @onclick="Imprimir">Imprimir</button>
+</div>
+
+<div class="card mb-4 d-print-none">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Desde</label>
+                <input type="date" class="form-control" @bind="desde" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Hasta</label>
+                <input type="date" class="form-control" @bind="hasta" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Top productos</label>
+                <input type="number" class="form-control" min="3" max="50" @bind="top" />
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" disabled="@cargando" @onclick="Generar">
+                    @(cargando ? "Generando..." : "Generar")
+                </button>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="alert alert-danger mt-3 mb-0">@mensajeError</div>
+        }
+    </div>
+</div>
+
+<p class="text-muted">Período: <strong>@desde.ToString("dd/MM/yyyy")</strong> al <strong>@hasta.ToString("dd/MM/yyyy")</strong> · solo comandas cobradas</p>
+
+@* ---------- Reporte 1 ---------- *@
+<div class="card mb-4">
+    <div class="card-header fw-bold">1. Ventas por día</div>
+    <div class="card-body">
+        <div class="row text-center mb-3">
+            <div class="col"><div class="text-muted small">Total del período</div><div class="fs-4 fw-bold">@ventas.Sum(v => v.Total).ToString("C0")</div></div>
+            <div class="col"><div class="text-muted small">Comandas cobradas</div><div class="fs-4 fw-bold">@ventas.Sum(v => v.CantidadComandas)</div></div>
+            <div class="col"><div class="text-muted small">Ticket promedio</div><div class="fs-4 fw-bold">@(ventas.Sum(v => v.CantidadComandas) > 0 ? (ventas.Sum(v => v.Total) / ventas.Sum(v => v.CantidadComandas)).ToString("C0") : "-")</div></div>
+            <div class="col"><div class="text-muted small">Mejor día</div><div class="fs-4 fw-bold">@(ventas.Any() ? ventas.MaxBy(v => v.Total)!.Dia.ToString("dd/MM") : "-")</div></div>
+        </div>
+        <div style="height: 320px;"><canvas id="graficoVentas"></canvas></div>
+
+        <table class="table table-sm table-striped mt-4">
+            <thead class="table-dark">
+                <tr><th>Día</th><th class="text-end">Comandas</th><th class="text-end">Ticket promedio</th><th class="text-end">Total vendido</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var v in ventas)
+                {
+                    <tr>
+                        <td>@v.Dia.ToString("dddd dd/MM/yyyy")</td>
+                        <td class="text-end">@v.CantidadComandas</td>
+                        <td class="text-end">@v.TicketPromedio.ToString("C2")</td>
+                        <td class="text-end">@v.Total.ToString("C2")</td>
+                    </tr>
+                }
+                @if (!ventas.Any())
+                {
+                    <tr><td colspan="4" class="text-muted">No hay ventas en el período.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* ---------- Reporte 2 ---------- *@
+<div class="card mb-4">
+    <div class="card-header fw-bold">2. Productos más vendidos</div>
+    <div class="card-body">
+        <div style="height: 360px;"><canvas id="graficoProductos"></canvas></div>
+
+        <table class="table table-sm table-striped mt-4">
+            <thead class="table-dark">
+                <tr><th>#</th><th>Producto</th><th>Categoría</th><th class="text-end">Unidades</th><th class="text-end">Facturado</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in productos)
+                {
+                    <tr>
+                        <td>@p.Puesto</td>
+                        <td>@p.Producto</td>
+                        <td>@p.Categoria</td>
+                        <td class="text-end">@p.CantidadVendida</td>
+                        <td class="text-end">@p.TotalFacturado.ToString("C2")</td>
+                    </tr>
+                }
+                @if (!productos.Any())
+                {
+                    <tr><td colspan="5" class="text-muted">No hay ventas en el período.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private DateTime desde = DateTime.Today.AddDays(-29);
+    private DateTime hasta = DateTime.Today;
+    private int top = 10;
+    private bool cargando;
+    private bool dibujar;
+    private string? mensajeError;
+
+    private List<VentaPorDiaDTO> ventas = new();
+    private List<ProductoMasVendidoDTO> productos = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Generar();
+    }
+
+    private async Task Generar()
+    {
+        // Validaciones de UI
+        if (desde.Date > hasta.Date)
+        {
+            mensajeError = "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.";
+            return;
+        }
+        if (top < 3 || top > 50)
+        {
+            mensajeError = "El top de productos debe estar entre 3 y 50.";
+            return;
+        }
+
+        cargando = true;
+        mensajeError = null;
+        try
+        {
+            var rango = $"desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}";
+            ventas = await Http.GetFromJsonAsync<List<VentaPorDiaDTO>>($"api/reportes/ventas-por-dia?{rango}") ?? new();
+            productos = await Http.GetFromJsonAsync<List<ProductoMasVendidoDTO>>($"api/reportes/productos-mas-vendidos?{rango}&top={top}") ?? new();
+            dibujar = true;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"No se pudo generar el reporte: {ex.Message}";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    // Los gráficos se dibujan después de renderizar, cuando los <canvas> ya existen
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!dibujar) return;
+        dibujar = false;
+
+        await JS.InvokeVoidAsync("restoflowCharts.barras", "graficoVentas",
+            ventas.Select(v => v.Dia.ToString("dd/MM")).ToArray(),
+            ventas.Select(v => v.Total).ToArray(),
+            "Total vendido por día ($)", "#2E6DB4", false, true);
+
+        await JS.InvokeVoidAsync("restoflowCharts.barras", "graficoProductos",
+            productos.Select(p => p.Producto).ToArray(),
+            productos.Select(p => p.CantidadVendida).ToArray(),
+            $"Top {productos.Count} productos (unidades vendidas)", "#E07B39", true, false);
+    }
+
+    private async Task Imprimir() => await JS.InvokeVoidAsync("print");
+}

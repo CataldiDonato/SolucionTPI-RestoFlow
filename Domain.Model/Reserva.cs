@@ -16,6 +16,11 @@
 
         public Reserva(DateTime fecha, string nombreCliente, string telefonoCliente)
         {
+            if (string.IsNullOrWhiteSpace(nombreCliente))
+                throw new ArgumentException("El nombre del cliente es obligatorio.");
+            if (string.IsNullOrWhiteSpace(telefonoCliente))
+                throw new ArgumentException("El teléfono del cliente es obligatorio.");
+
             Fecha = fecha;
             NombreCliente = nombreCliente;
             TelefonoCliente = telefonoCliente;

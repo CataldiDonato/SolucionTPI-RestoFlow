@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using DTOs;
 using System;
 using System.Collections.Generic;
@@ -10,11 +10,11 @@ namespace RestoFlow.WinForms
 {
     public partial class ProductoForm : Form
     {
-        private readonly IProductoService _productoService;
-        private readonly ICategoriaService _categoriaService;
+        private readonly ProductoApiClient _productoService;
+        private readonly CategoriaApiClient _categoriaService;
         private readonly IServiceProvider _serviceProvider;
 
-            public ProductoForm(IProductoService productoService, ICategoriaService categoriaService, IServiceProvider serviceProvider)
+            public ProductoForm(ProductoApiClient productoService, CategoriaApiClient categoriaService, IServiceProvider serviceProvider)
             {
                 InitializeComponent();
                 _productoService = productoService;
@@ -158,7 +158,7 @@ namespace RestoFlow.WinForms
             var id = ObtenerCategoriaSeleccionadaId();
             if (!id.HasValue) return;
 
-            var confirmResult = MessageBox.Show("¿Está seguro de eliminar esta categoría? Se desvincularán sus productos asociados.", "Confirmar Eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            var confirmResult = MessageBox.Show("¿Está seguro de eliminar esta categoría? (Solo se puede eliminar si no tiene productos.)", "Confirmar Eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (confirmResult == DialogResult.Yes)
             {
                 try

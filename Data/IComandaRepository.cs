@@ -11,5 +11,7 @@ namespace Data
         Task<bool> DeleteAsync(int id);
         Task<IEnumerable<DetalleComanda>> GetDetallesByComandaIdAsync(int comandaId);
         Task<IEnumerable<Comanda>> GetAbiertasConProductosAsync();
+        Task<IEnumerable<MedioDePago>> GetMediosDePagoAsync();
+        Task<bool> MesaTieneComandaAbiertaAsync(int mesaId, int? excluirComandaId = null);
     }
 }

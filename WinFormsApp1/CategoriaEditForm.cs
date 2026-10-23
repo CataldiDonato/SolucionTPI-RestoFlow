@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using DTOs;
 using System;
 using System.Threading.Tasks;
@@ -8,10 +8,10 @@ namespace RestoFlow.WinForms
 {
     public partial class CategoriaEditForm : Form
     {
-        private readonly ICategoriaService _categoriaService;
+        private readonly CategoriaApiClient _categoriaService;
         public int? CategoriaId { get; set; }
 
-        public CategoriaEditForm(ICategoriaService categoriaService)
+        public CategoriaEditForm(CategoriaApiClient categoriaService)
         {
             InitializeComponent();
             _categoriaService = categoriaService;

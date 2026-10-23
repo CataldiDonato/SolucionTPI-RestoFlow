@@ -55,5 +55,12 @@ namespace Data
             await _context.SaveChangesAsync();
             return true;
         }
+    
+        // Un usuario con comandas (mozo) o platos cocinados (cocinero) no se puede borrar
+        public async Task<bool> TieneMovimientosAsync(int id)
+        {
+            return await _context.Comandas.AnyAsync(c => c.MozoId == id)
+                || await _context.DetallesComandas.AnyAsync(d => d.CocineroId == id);
+        }
     }
 }

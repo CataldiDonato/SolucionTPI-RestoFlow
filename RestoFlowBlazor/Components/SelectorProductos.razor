@@ -1,0 +1,75 @@
+@* Buscador de productos con cantidad, usado al armar y al editar comandas *@
+
+<div class="row mb-2 align-items-end">
+    <div class="col-md-9">
+        <label class="form-label">Buscar producto:</label>
+        <input type="text" class="form-control" placeholder="Nombre o descripción..."
+               @bind="filtro" @bind:event="oninput" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Cantidad:</label>
+        <input type="number" class="form-control" @bind="cantidad" min="1" max="50" />
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="text-danger small mb-2">@error</div>
+}
+
+<div class="border rounded mb-3" style="max-height: 250px; overflow-y: auto;">
+    <table class="table table-sm table-hover mb-0">
+        <thead class="table-light" style="position: sticky; top: 0;">
+            <tr>
+                <th>Nombre</th>
+                <th>Descripción</th>
+                <th class="text-end">Precio</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Filtrados)
+            {
+                <tr>
+                    <td>@p.Nombre</td>
+                    <td class="text-muted small">@p.Descripcion</td>
+                    <td class="text-end">@p.PrecioActual.ToString("C0")</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Agregar(p)">Agregar</button>
+                    </td>
+                </tr>
+            }
+            @if (!Filtrados.Any())
+            {
+                <tr><td colspan="4" class="text-muted">No hay productos que coincidan.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter] public List<ProductoDTO> Productos { get; set; } = new();
+    [Parameter] public EventCallback<(ProductoDTO Producto, int Cantidad)> OnAgregar { get; set; }
+
+    private string filtro = "";
+    private int cantidad = 1;
+    private string? error;
+
+    private IEnumerable<ProductoDTO> Filtrados =>
+        string.IsNullOrWhiteSpace(filtro)
+            ? Productos
+            : Productos.Where(p => p.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                                || (p.Descripcion ?? "").Contains(filtro, StringComparison.OrdinalIgnoreCase));
+
+    private async Task Agregar(ProductoDTO producto)
+    {
+        // Validación de UI de la cantidad
+        if (cantidad < 1 || cantidad > 50)
+        {
+            error = "La cantidad debe estar entre 1 y 50.";
+            return;
+        }
+        error = null;
+        await OnAgregar.InvokeAsync((producto, cantidad));
+        cantidad = 1;
+    }
+}

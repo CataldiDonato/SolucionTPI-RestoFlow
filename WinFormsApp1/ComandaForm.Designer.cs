@@ -25,6 +25,10 @@
             rbActivas = new RadioButton();
             pnlInferior = new Panel();
             lblTotalComanda = new Label();
+            btnEditarComanda = new Button();
+            btnCobrar = new Button();
+            btnCancelarComanda = new Button();
+            btnEliminarComanda = new Button();
             splitContenedor = new SplitContainer();
             grpMaestro = new GroupBox();
             dgvComandas = new DataGridView();
@@ -123,6 +127,10 @@
             // pnlInferior
             // 
             pnlInferior.Controls.Add(lblTotalComanda);
+            pnlInferior.Controls.Add(btnEditarComanda);
+            pnlInferior.Controls.Add(btnCobrar);
+            pnlInferior.Controls.Add(btnCancelarComanda);
+            pnlInferior.Controls.Add(btnEliminarComanda);
             pnlInferior.Dock = DockStyle.Bottom;
             pnlInferior.Location = new Point(0, 560);
             pnlInferior.Name = "pnlInferior";
@@ -132,14 +140,57 @@
             // lblTotalComanda
             // 
             lblTotalComanda.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            lblTotalComanda.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            lblTotalComanda.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             lblTotalComanda.ForeColor = Color.MidnightBlue;
-            lblTotalComanda.Location = new Point(620, 10);
+            lblTotalComanda.Location = new Point(560, 10);
             lblTotalComanda.Name = "lblTotalComanda";
-            lblTotalComanda.Size = new Size(340, 30);
+            lblTotalComanda.Size = new Size(410, 30);
             lblTotalComanda.TabIndex = 0;
             lblTotalComanda.Text = "Total Comanda: $ 0.00";
             lblTotalComanda.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // btnEditarComanda
+            // 
+            btnEditarComanda.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnEditarComanda.Location = new Point(10, 9);
+            btnEditarComanda.Name = "btnEditarComanda";
+            btnEditarComanda.Size = new Size(170, 32);
+            btnEditarComanda.Text = "Editar / Agregar ítems";
+            btnEditarComanda.UseVisualStyleBackColor = true;
+            btnEditarComanda.Click += btnEditarComanda_Click;
+            // 
+            // btnCobrar
+            // 
+            btnCobrar.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnCobrar.Location = new Point(190, 9);
+            btnCobrar.Name = "btnCobrar";
+            btnCobrar.Size = new Size(100, 32);
+            btnCobrar.Text = "Cobrar";
+            btnCobrar.UseVisualStyleBackColor = false;
+            btnCobrar.BackColor = Color.SteelBlue;
+            btnCobrar.ForeColor = Color.White;
+            btnCobrar.Click += btnCobrar_Click;
+            // 
+            // btnCancelarComanda
+            // 
+            btnCancelarComanda.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnCancelarComanda.Location = new Point(300, 9);
+            btnCancelarComanda.Name = "btnCancelarComanda";
+            btnCancelarComanda.Size = new Size(140, 32);
+            btnCancelarComanda.Text = "Cancelar comanda";
+            btnCancelarComanda.UseVisualStyleBackColor = true;
+            btnCancelarComanda.Click += btnCancelarComanda_Click;
+            // 
+            // btnEliminarComanda
+            // 
+            btnEliminarComanda.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnEliminarComanda.Location = new Point(450, 9);
+            btnEliminarComanda.Name = "btnEliminarComanda";
+            btnEliminarComanda.Size = new Size(100, 32);
+            btnEliminarComanda.Text = "Eliminar";
+            btnEliminarComanda.UseVisualStyleBackColor = true;
+            btnEliminarComanda.ForeColor = Color.Firebrick;
+            btnEliminarComanda.Click += btnEliminarComanda_Click;
             // 
             // splitContenedor
             // 
@@ -249,6 +300,10 @@
         private System.Windows.Forms.Button btnNuevaComanda; 
         private System.Windows.Forms.Panel pnlInferior;
         private System.Windows.Forms.Label lblTotalComanda;
+        private System.Windows.Forms.Button btnEditarComanda;
+        private System.Windows.Forms.Button btnCobrar;
+        private System.Windows.Forms.Button btnCancelarComanda;
+        private System.Windows.Forms.Button btnEliminarComanda;
         private System.Windows.Forms.SplitContainer splitContenedor;
         private System.Windows.Forms.GroupBox grpMaestro;
         private System.Windows.Forms.DataGridView dgvComandas;

@@ -11,7 +11,8 @@ namespace WebAPI
             // 1. Agrupamos todas las rutas que empiecen con /api/usuarios
             // 2. Le ponemos EL CANDADO: Solo entra quien tenga token válido Y el rol "Administrador"
             var group = app.MapGroup("/api/usuarios")
-                           .RequireAuthorization(new AuthorizeAttribute { Roles = "Administrador" });
+                           .WithTags("Usuarios")
+                           .RequireAuthorization(Roles.Administrador);
 
             // GET: /api/usuarios (Listar todos)
             group.MapGet("/", async (IUsuarioService usuarioService) =>

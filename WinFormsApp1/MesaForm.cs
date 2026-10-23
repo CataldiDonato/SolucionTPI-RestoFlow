@@ -1,4 +1,4 @@
-﻿using Application.Services;
+﻿using API.Clients;
 using DTOs;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -10,14 +10,14 @@ namespace RestoFlow.WinForms
 {
     public partial class MesaForm : Form
     {
-        private readonly IMesaService _mesaService;
+        private readonly MesaApiClient _mesaService;
         private readonly IServiceProvider _serviceProvider;
         private DataGridView dgvMesas;
         private Button btnNueva;
         private Button btnEditar;
         private Button btnEliminar;
 
-        public MesaForm(IMesaService mesaService, IServiceProvider serviceProvider)
+        public MesaForm(MesaApiClient mesaService, IServiceProvider serviceProvider)
         {
             InitializeComponentCustom();
             _mesaService = mesaService;

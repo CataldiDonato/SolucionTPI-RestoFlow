@@ -11,6 +11,9 @@ namespace WebAPI
                               .WithTags("Categorias")
                               .RequireAuthorization();
 
+            // Consultar: cualquier usuario logueado (el mozo las necesita para tomar pedidos). ABM: solo administrador.
+            var escritura = group.MapGroup("").RequireAuthorization(Roles.Administrador);
+
 
             group.MapGet("/", async (ICategoriaService categoriaService) =>
             {
@@ -34,7 +37,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapPost("/", async (CrearCategoriaDTO dto, ICategoriaService categoriaService) =>
+            escritura.MapPost("/", async (CrearCategoriaDTO dto, ICategoriaService categoriaService) =>
             {
                 var creada = await categoriaService.CreateAsync(dto);
                 return Results.Created($"/api/categorias/{creada.Id}", creada);
@@ -45,7 +48,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapPut("/{id}", async (int id, CategoriaDTO dto, ICategoriaService categoriaService) =>
+            escritura.MapPut("/{id}", async (int id, CategoriaDTO dto, ICategoriaService categoriaService) =>
             {
                 var actualizada = await categoriaService.UpdateAsync(id, dto);
                 return actualizada ? Results.NoContent() : Results.NotFound();
@@ -56,7 +59,7 @@ namespace WebAPI
             .WithOpenApi();
             ;
 
-            group.MapDelete("/{id}", async (int id, ICategoriaService categoriaService) =>
+            escritura.MapDelete("/{id}", async (int id, ICategoriaService categoriaService) =>
             {
                 var eliminada = await categoriaService.DeleteAsync(id);
                 return eliminada ? Results.NoContent() : Results.NotFound();
