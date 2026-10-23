@@ -39,7 +39,16 @@ namespace RestoFlow.WinForms
 
                 // 2. Actualizar Grillas
                 dgvMesasActivas.DataSource = resumen.MesasActivas;
+                GridHelper.Configurar(dgvMesasActivas,
+                    ("MesaNumero", "Mesa", null),
+                    ("Capacidad", "Capacidad", null),
+                    ("TotalActual", "Total actual", "C2"));
                 dgvReservasHoy.DataSource = resumen.ReservasDelDia;
+                GridHelper.Configurar(dgvReservasHoy,
+                    ("Hora", "Hora", "HH:mm"),
+                    ("Cliente", "Cliente", null),
+                    ("Telefono", "Teléfono", null),
+                    ("Estado", "Estado", null));
             }
             catch (Exception ex)
             {

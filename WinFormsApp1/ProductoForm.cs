@@ -17,6 +17,7 @@ namespace RestoFlow.WinForms
             public ProductoForm(ProductoApiClient productoService, CategoriaApiClient categoriaService, IServiceProvider serviceProvider)
             {
                 InitializeComponent();
+                this.Text = "Catálogo de Productos y Categorías";
                 _productoService = productoService;
                 _categoriaService = categoriaService;
                 _serviceProvider = serviceProvider;
@@ -104,6 +105,13 @@ namespace RestoFlow.WinForms
                     // Filtramos los productos que pertenecen físicamente a esta categoría
                     var productosFiltrados = productos.Where(p => p.CategoriaId == cat.Id).ToList();
                     grid.DataSource = productosFiltrados;
+                    // Las columnas se generan recién cuando la grilla se muestra
+                    grid.DataBindingComplete += (s, e) => GridHelper.Configurar(grid,
+                        ("Id", "Id", null),
+                        ("Nombre", "Nombre", null),
+                        ("Descripcion", "Descripción", null),
+                        ("Tipo", "Tipo", null),
+                        ("PrecioActual", "Precio actual", "C2"));
 
                     tabPage.Controls.Add(grid);
                     tabControlCategorias.TabPages.Add(tabPage);
